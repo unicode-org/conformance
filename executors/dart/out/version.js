@@ -1,2 +1,2 @@
-const dartVersion = "1.0.0-alpha.3-wip";
+const dartVersion = "1.0.2-wip";
 module.exports = { dartVersion };

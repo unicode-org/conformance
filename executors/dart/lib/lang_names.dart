@@ -1,3 +1,5 @@
+// ignore_for_file: experimental_member_use
+
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
@@ -11,7 +13,7 @@ String testLangNames(String jsonEncoded) {
   final Locale locale;
   try {
     if (json['locale_label'] case final String localeJson?) {
-      locale = Locale.parse(localeJson);
+      locale = Locale.parse(localeJson.replaceAll('_', '-'));
     } else {
       locale = Locale.parse('en');
     }
@@ -19,12 +21,13 @@ String testLangNames(String jsonEncoded) {
     outputLine.addAll({
       'error_detail': 'locale_label: $error',
       'error_type': 'unsupported',
+      'unsupported': error.toString(),
       'error_retry': false, // Do not repeat
     });
     return jsonEncode(outputLine);
   }
 
-  final languageLabel = json['language_label'] as String;
+  final languageLabel = (json['language_label'] as String).replaceAll('_', '-');
   if (languageLabel.contains('u-kr')) {
     outputLine.addAll({
       'unsupported': 'u-kr extension not supported',
@@ -43,6 +46,7 @@ String testLangNames(String jsonEncoded) {
     // Something was not supported in this locale identifier
     outputLine.addAll({
       'error_type': 'unsupported',
+      'unsupported': error.toString(),
       'error_detail': error.toString(),
       'error_retry': false, // Do not repeat
     });
@@ -59,6 +63,8 @@ String testLangNames(String jsonEncoded) {
     outputLine['result'] = resultLangName;
   } catch (error) {
     outputLine.addAll({
+      'error_type': 'unsupported',
+      'unsupported': error.toString(),
       'error_detail': error.toString(),
       'actual_options': {
         'languageDisplay': languageDisplay?.name,

@@ -13,9 +13,9 @@ String testLikelySubtags(String jsonEncoded) {
   try {
     final locale = Locale.parse(localeStr);
     if (option == 'maximize') {
-      returnJson['result'] = locale.maximize().toLanguageTag();
+      returnJson['result'] = locale.maximized.toLanguageTag();
     } else if (option == 'minimize' || option == 'minimizeFavorRegion') {
-      returnJson['result'] = locale.minimize().toLanguageTag();
+      returnJson['result'] = locale.minimized.toLanguageTag();
     } else {
       returnJson['error_type'] = 'unsupported';
       returnJson['unsupported'] = 'Option $option not supported';

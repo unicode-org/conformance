@@ -271,7 +271,7 @@
   },
   {
     "run": {
-      "icu_version": "icu77",
+      "icu_version": "icu78",
       "exec": "dart_native",
       "test_type": [
         "collation",
@@ -281,6 +281,16 @@
         "plural_rules",
         "list_fmt",
         "likely_subtags"
+      ],
+      "per_execution": 10000
+    }
+  },
+  {
+    "run": {
+      "icu_version": "icu77",
+      "exec": "dart_native",
+      "test_type": [
+        "datetime_fmt"
       ],
       "per_execution": 10000
     }
