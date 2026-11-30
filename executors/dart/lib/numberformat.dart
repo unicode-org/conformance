@@ -132,6 +132,7 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
       return jsonEncode({
         'error': error.toString(),
         'error_type': 'unsupported',
+        'unsupported': error.toString(),
         'label': label,
       });
     }
@@ -143,10 +144,11 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
           options.style is CurrencyStyle ||
           options.notation is CompactNotation ||
           options.notation is ScientificNotation ||
-          options.notation is EngineeringNotation)) {
+          options.notation is EngineeringNotation ||
+          options.digits?.roundingIncrement != null)) {
     return jsonEncode({
       'error':
-          'Unit, percent, currency styles and non-standard notations are not supported on native yet',
+          'Unit, percent, currency styles, non-standard notations, and roundingIncrement are not supported on native yet',
       'error_type': 'unsupported',
       'unsupported': 'unsupported_options',
       'label': label,

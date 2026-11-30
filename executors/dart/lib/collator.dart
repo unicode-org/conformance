@@ -3,6 +3,9 @@
 import 'dart:convert';
 
 import 'package:intl4x/collation.dart';
+// ignore: implementation_imports
+import 'package:intl4x/src/ecma/ecma_native.dart'
+    if (dart.library.js_interop) 'package:intl4x/src/ecma/ecma_web.dart';
 
 String testCollation(String jsonEncoded) {
   final json = jsonDecode(jsonEncoded) as Map<String, dynamic>;
@@ -25,6 +28,13 @@ String testCollation(String jsonEncoded) {
     outputLine['error_type'] = 'unsupported';
     outputLine['unsupported'] = '-kr-';
     outputLine['error_message'] = 'Unsupported locale extension -kr-';
+    return jsonEncode(outputLine);
+  }
+  if (!useBrowser && localeString.contains('co-search')) {
+    outputLine['error_type'] = 'unsupported';
+    outputLine['unsupported'] = 'co-search';
+    outputLine['error_message'] =
+        'Search collation tables are not included in native icu4x data';
     return jsonEncode(outputLine);
   }
 

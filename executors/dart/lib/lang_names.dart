@@ -4,6 +4,9 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:intl4x/display_names.dart';
+// ignore: implementation_imports
+import 'package:intl4x/src/ecma/ecma_native.dart'
+    if (dart.library.js_interop) 'package:intl4x/src/ecma/ecma_web.dart';
 
 String testLangNames(String jsonEncoded) {
   final json = jsonDecode(jsonEncoded) as Map<String, dynamic>;
@@ -30,7 +33,17 @@ String testLangNames(String jsonEncoded) {
   final languageLabel = (json['language_label'] as String).replaceAll('_', '-');
   if (languageLabel.contains('u-kr')) {
     outputLine.addAll({
+      'error_type': 'unsupported',
       'unsupported': 'u-kr extension not supported',
+      'error_retry': false, // Do not repeat
+    });
+    return jsonEncode(outputLine);
+  }
+  if (!useBrowser && RegExp(r'-[0-9a-zA-Z]-').hasMatch(languageLabel)) {
+    outputLine.addAll({
+      'error_type': 'unsupported',
+      'unsupported':
+          'Locale extensions are not supported in native DisplayNames',
       'error_retry': false, // Do not repeat
     });
     return jsonEncode(outputLine);

@@ -137,7 +137,7 @@ void main() {
         'timeZone': 'America/Los_Angeles',
         'dateStyle': 'full',
         'timeStyle': 'full',
-        'dateTimeFormatType': 'standard',
+        'dateTimeFormatType': 'atTime',
         'calendar': 'gregory',
       },
       'tz_offset_secs': -25200.0,
