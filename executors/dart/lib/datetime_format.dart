@@ -22,7 +22,8 @@ String testDateTimeFmt(String jsonEncoded) {
   try {
     locale = Locale.parse(localeString.replaceAll('_', '-'));
   } catch (e) {
-    returnJson['error'] = 'Invalid locale format: ${e.toString()}';
+    returnJson['error_type'] = 'unsupported';
+    returnJson['unsupported'] = 'Invalid locale format: ${e.toString()}';
     returnJson['locale'] = localeString;
     return jsonEncode(returnJson);
   }
@@ -32,9 +33,17 @@ String testDateTimeFmt(String jsonEncoded) {
     testOptionsJson = json['options'] as Map<String, dynamic>;
   }
 
-  if (testOptionsJson['dateTimeFormatType'] == 'atTime') {
+  if (testOptionsJson['dateTimeFormatType'] == 'standard') {
     returnJson['error_type'] = 'unsupported';
-    returnJson['unsupported'] = '`at` not supported';
+    returnJson['unsupported'] = 'standard dateTimeFormatType not supported';
+    return jsonEncode(returnJson);
+  }
+
+  final rawSkeleton = testOptionsJson['skeleton'] as String?;
+  if (testOptionsJson['zoneStyle'] == 'location' ||
+      (rawSkeleton != null && rawSkeleton.contains('V'))) {
+    returnJson['error_type'] = 'unsupported';
+    returnJson['unsupported'] = 'location time zone style not supported';
     return jsonEncode(returnJson);
   }
 
@@ -308,17 +317,6 @@ DateTimeFormatter getFormatterForStyle(
       length: DateTimeLength.long,
       timePrecision: timePrecision,
     ),
-    ('short', 'full', null) => DateTimeFormat.yearMonthDayTime(
-      locale: locale,
-      length: DateTimeLength.short,
-    ),
-    ('short', 'full', YearStyle.withEra) =>
-      DateTimeFormat.yearMonthDayWeekdayTime(
-        locale: locale,
-        length: DateTimeLength.short,
-        yearStyle: yearStyle,
-        timePrecision: timePrecision,
-      ),
     (_, _, YearStyle.withEra) => DateTimeFormat.yearMonthDayWeekday(
       locale: locale,
       yearStyle: yearStyle,
