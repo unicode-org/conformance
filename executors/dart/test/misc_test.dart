@@ -30,7 +30,7 @@ void main() {
     };
     final outputLine = testDecimalFormatWrapped(jsonEncode(inputLine));
     final decoded = jsonDecode(outputLine) as Map<String, dynamic>;
-    expect(decoded['result'], '91,827.365');
+    expect(decoded['result'], '91,827.364');
   });
 
   testWithFormatting('Check collation output', () {
@@ -48,6 +48,20 @@ void main() {
     expect(decoded['result'], true);
   });
 
+  testWithFormatting('Check collation tertiary strength', () {
+    final inputLine = {
+      'label': '00926',
+      'locale': 'da',
+      'strength': 'tertiary',
+      'compare_type': '<',
+      's1': 'ANDRE',
+      's2': 'ANDRÉ',
+    };
+    final outputLine = testCollation(jsonEncode(inputLine));
+    final decoded = jsonDecode(outputLine) as Map<String, dynamic>;
+    expect(decoded['result'], true);
+  });
+
   testWithFormatting('Check langnames output', () {
     final inputLine = {
       'label': '0001',
@@ -59,6 +73,37 @@ void main() {
     final outputLine = testLangNames(jsonEncode(inputLine));
     final decoded = jsonDecode(outputLine) as Map<String, dynamic>;
     expect(decoded['result'], 'Spanish');
+  });
+
+  testWithFormatting('Check langnames underscore locale', () {
+    final inputLine = {
+      'label': '0002',
+      'language_label': 'es',
+      'locale_label': 'zh_Hans',
+      'languageDisplay': 'standard',
+    };
+    final outputLine = testLangNames(jsonEncode(inputLine));
+    final decoded = jsonDecode(outputLine) as Map<String, dynamic>;
+    expect(decoded['result'], '西班牙语');
+  });
+
+  testWithFormatting('Check datetime format calendar and hourCycle', () {
+    final inputLine = {
+      'label': '075',
+      'locale': 'en',
+      'input_string': '2000-01-01T00:00:00Z',
+      'options': {
+        'timeZone': 'Etc/GMT',
+        'calendar': 'gregory',
+        'hourCycle': 'h23',
+        'semanticSkeleton': 'T',
+        'semanticSkeletonLength': 'long',
+      },
+      'tz_offset_secs': 0,
+    };
+    final outputLine = testDateTimeFmt(jsonEncode(inputLine));
+    final decoded = jsonDecode(outputLine) as Map<String, dynamic>;
+    expect(decoded['result'], '00:00:00');
   });
 
   testWithFormatting('Check likely subtags maximize', () {

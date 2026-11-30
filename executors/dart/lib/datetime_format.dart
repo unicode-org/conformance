@@ -44,14 +44,33 @@ String testDateTimeFmt(String jsonEncoded) {
   Calendar? calendar;
   if (testOptionsJson.containsKey('calendar')) {
     calendarString = testOptionsJson['calendar'] as String;
-    // Note: intl4x's DateTimeFormatOptions directly supports calendar as a string.
-    // However, checking supported calendars via `intl_locale.calendars`
-    // is not directly available in `intl4x`'s current Locale API for all calendars.
-    // If a calendar is unsupported, the `DateTimeFormat` constructor might throw,
-    // or it might fall back. We'll rely on intl4x's internal handling.
     calendar = Calendar.values.firstWhereOrNull(
       (calendar) => calendar.jsName == calendarString,
     );
+    if (calendar != null) {
+      locale = locale.withCalendar(calendar);
+    } else {
+      returnJson['error_type'] = 'unsupported';
+      returnJson['unsupported'] = 'Unsupported calendar: $calendarString';
+      return jsonEncode(returnJson);
+    }
+  }
+
+  if (testOptionsJson.containsKey('hourCycle')) {
+    final hourCycleStr = testOptionsJson['hourCycle'] as String;
+    final clockStyle = switch (hourCycleStr) {
+      'h11' => ClockStyle.zeroToEleven,
+      'h12' => ClockStyle.oneToTwelve,
+      'h23' => ClockStyle.zeroToTwentyThree,
+      _ => null,
+    };
+    if (clockStyle != null) {
+      locale = locale.withClockStyle(clockStyle);
+    } else {
+      returnJson['error_type'] = 'unsupported';
+      returnJson['unsupported'] = 'Unsupported hourCycle: $hourCycleStr';
+      return jsonEncode(returnJson);
+    }
   }
 
   // ignore: unused_local_variable - to be used with the timezoneformatter
@@ -186,9 +205,16 @@ DateTimeFormatterStandalone getFormatterForSkeleton(
       length: semanticDateStyle,
       timePrecision: timePrecision,
     ),
-    'YMD' || 'YMDT' || 'YMDTZ' => DateTimeFormat.yearMonthDay(
+    'YMD' => DateTimeFormat.yearMonthDay(
       locale: locale,
       length: semanticDateStyle,
+      yearStyle: yearStyle,
+    ),
+    'YMDT' || 'YMDTZ' => DateTimeFormat.yearMonthDayTime(
+      locale: locale,
+      length: semanticDateStyle,
+      yearStyle: yearStyle,
+      timePrecision: timePrecision,
     ),
     'YMDE' => DateTimeFormat.yearMonthDayWeekday(
       locale: locale,
@@ -198,6 +224,7 @@ DateTimeFormatterStandalone getFormatterForSkeleton(
     'YMDET' || 'YMDETZ' => DateTimeFormat.yearMonthDayWeekdayTime(
       locale: locale,
       length: semanticDateStyle,
+      yearStyle: yearStyle,
       timePrecision: timePrecision,
     ),
     'M' => DateTimeFormat.month(locale: locale, length: semanticDateStyle),

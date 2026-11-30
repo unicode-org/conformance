@@ -165,19 +165,19 @@ packages:
     dependency: "direct main"
     description:
       name: icu4x
-      sha256: "6890e55223422b5bbde95060202d7438dba88d3347ec3598f91d73ff45e64c15"
+      sha256: f674621a4b299f7747d9fbf347e9e1a19ff4af8d86d859944bfe9d87e258302b
       url: "https://pub.dev"
     source: hosted
-    version: "2.3.1"
+    version: "2.3.2"
   intl4x:
     dependency: "direct main"
     description:
       path: "pkgs/intl4x"
-      ref: a3c72590b83f60c3631ece8064d7990840eed187
-      resolved-ref: a3c72590b83f60c3631ece8064d7990840eed187
+      ref: "4f7ff819c423580411ee3bd9f8a4614ce3e31679"
+      resolved-ref: "4f7ff819c423580411ee3bd9f8a4614ce3e31679"
       url: "https://github.com/dart-lang/i18n.git"
     source: git
-    version: "1.0.0-alpha.3-wip"
+    version: "1.0.2-wip"
   io:
     dependency: transitive
     description:
