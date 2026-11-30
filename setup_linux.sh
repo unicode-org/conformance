@@ -26,8 +26,8 @@ fi
 
 # ensure that the Python `enum` module is installed
 # Github Actions uses Python 3.10 as of Feb 2024
-python3 -c 'import pkgutil
-if pkgutil.find_loader("enum"):
+python3 -c 'import importlib.util, sys
+if importlib.util.find_spec("enum"):
     print("The enum module is already installed")
 else:
     print("The enum module is not installed yet")
