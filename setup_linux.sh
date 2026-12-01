@@ -3,6 +3,13 @@
 # If there's a problem, exit with error status
 set -e
 
+# install git if not already installed
+if ! command -v git &> /dev/null
+then
+    sudo apt-get update
+    sudo apt-get install -y git
+fi
+
 # install libjson-c-dev if not already installed
 dpkg --list | grep libjson-c-dev || error_code=$?
 if [[ $error_code -ne 0 ]]
@@ -19,8 +26,8 @@ fi
 
 # ensure that the Python `enum` module is installed
 # Github Actions uses Python 3.10 as of Feb 2024
-python3 -c 'import pkgutil
-if pkgutil.find_loader("enum"):
+python3 -c 'import importlib.util, sys
+if importlib.util.find_spec("enum"):
     print("The enum module is already installed")
 else:
     print("The enum module is not installed yet")

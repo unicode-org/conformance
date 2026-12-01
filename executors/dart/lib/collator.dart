@@ -4,6 +4,8 @@ import 'dart:convert';
 
 import 'package:intl4x/collation.dart';
 
+const _useBrowser = bool.fromEnvironment('dart.library.js_interop');
+
 String testCollation(String jsonEncoded) {
   final json = jsonDecode(jsonEncoded) as Map<String, dynamic>;
   // Global default locale
@@ -21,6 +23,30 @@ String testCollation(String jsonEncoded) {
     outputLine['error_message'] = 'Locale `root` is unsupported';
     return jsonEncode(outputLine);
   }
+  if (localeString.contains('-kr-')) {
+    outputLine['error_type'] = 'unsupported';
+    outputLine['unsupported'] = '-kr-';
+    outputLine['error_message'] = 'Unsupported locale extension -kr-';
+    return jsonEncode(outputLine);
+  }
+  if (!_useBrowser && localeString.contains('co-search')) {
+    outputLine['error_type'] = 'unsupported';
+    outputLine['unsupported'] = 'co-search';
+    outputLine['error_message'] =
+        'Search collation tables are not included in native icu4x data';
+    return jsonEncode(outputLine);
+  }
+
+  final Locale locale;
+  try {
+    locale = Locale.parse(localeString);
+  } catch (error) {
+    outputLine['error_type'] = 'unsupported';
+    outputLine['unsupported'] = 'unsupported_locale';
+    outputLine['error_message'] = error.toString();
+    return jsonEncode(outputLine);
+  }
+
   // Set up collator object with optional locale and testOptions.
   final s1 = json['s1'];
   final s2 = json['s2'];
@@ -30,17 +56,20 @@ String testCollation(String jsonEncoded) {
   final sensitivity = switch (json['strength']) {
     'primary' => Sensitivity.base,
     'secondary' => Sensitivity.accent,
-    'tertiary' => Sensitivity.caseSensitivity,
+    'tertiary' => Sensitivity.variant,
     null => null,
     String() => null,
     Object() => throw UnimplementedError('strength must be of type String?'),
   };
-  final numeric = json.containsKey('numeric');
-  final caseFirst =
-      CaseFirst.values
-          .where((value) => value.jsName == json['case_first'])
-          .firstOrNull ??
-      CaseFirst.localeDependent;
+  final numeric = switch (json['numeric']) {
+    'on' || true => true,
+    'off' || false => false,
+    _ => null,
+  };
+  final caseFirst = CaseFirst.values
+      .where((value) => value.jsName == json['caseFirst'])
+      .firstOrNull;
+  final usage = localeString.contains('co-search') ? Usage.search : Usage.sort;
   final compareType = json['compare_type'] as String?;
 
   if (s1 == null || s2 == null) {
@@ -52,7 +81,8 @@ String testCollation(String jsonEncoded) {
   } else {
     try {
       final compared = Collation(
-        locale: Locale.parse(localeString),
+        locale: locale,
+        usage: usage,
         ignorePunctuation: ignorePunctuation,
         sensitivity: sensitivity,
         numeric: numeric,

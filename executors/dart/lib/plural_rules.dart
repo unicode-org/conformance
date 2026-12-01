@@ -33,6 +33,7 @@ String testPluralRules(String jsonEncoded) {
   }
 
   num? sample;
+  Digits? digits;
   if (json['sample'] != null) {
     final rawSample = json['sample'] as String;
     if (rawSample.contains('c')) {
@@ -43,8 +44,14 @@ String testPluralRules(String jsonEncoded) {
         'error_detail': {'unsupported sample': json['sample']},
       });
     }
-    if (rawSample.contains('.')) {
+    final decimalIndex = rawSample.indexOf('.');
+    if (decimalIndex >= 0) {
       sample = double.tryParse(rawSample);
+      final fractionDigits = rawSample.length - decimalIndex - 1;
+      digits = Digits.withFractionDigits(
+        minimum: fractionDigits,
+        maximum: fractionDigits,
+      );
     } else {
       sample = int.tryParse(rawSample);
     }
@@ -76,12 +83,20 @@ String testPluralRules(String jsonEncoded) {
   }
 
   final pluralRules = pluralType != null
-      ? PluralRules(locale: locale, type: pluralType)
-      : PluralRules(locale: locale);
+      ? PluralRules(locale: locale, type: pluralType, digits: digits)
+      : PluralRules(locale: locale, digits: digits);
 
   try {
-    final result = pluralRules.select(sample);
-    returnJson['result'] = result.name;
+    final result = pluralRules.select(
+      sample,
+      zero: 'zero',
+      one: 'one',
+      two: 'two',
+      few: 'few',
+      many: 'many',
+      other: 'other',
+    );
+    returnJson['result'] = result;
   } catch (error) {
     returnJson['error'] = 'PLURAL RULES UNKNOWN ERROR: ${error.toString()}';
   }
