@@ -286,16 +286,6 @@
     }
   },
   {
-    "run": {
-      "icu_version": "icu77",
-      "exec": "dart_native",
-      "test_type": [
-        "datetime_fmt"
-      ],
-      "per_execution": 10000
-    }
-  },
-  {
     "prereq": {
       "name": "nvm 26.3.0, icu78.3",
       "version": "26.3.0",

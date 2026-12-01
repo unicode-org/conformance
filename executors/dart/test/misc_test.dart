@@ -62,6 +62,47 @@ void main() {
     expect(decoded['result'], true);
   });
 
+  testWithFormatting('Check collation caseFirst and numeric options', () {
+    final caseFirstInput = {
+      'label': 'case_first',
+      'locale': 'en',
+      'caseFirst': 'upper',
+      'compare_type': '<',
+      's1': 'A',
+      's2': 'a',
+    };
+    final caseFirstOutput =
+        jsonDecode(testCollation(jsonEncode(caseFirstInput)))
+            as Map<String, dynamic>;
+    expect(caseFirstOutput['result'], true);
+
+    final numericOffInput = {
+      'label': 'numeric_off',
+      'locale': 'en',
+      'numeric': 'off',
+      'compare_type': '<',
+      's1': '10',
+      's2': '2',
+    };
+    final numericOffOutput =
+        jsonDecode(testCollation(jsonEncode(numericOffInput)))
+            as Map<String, dynamic>;
+    expect(numericOffOutput['result'], true);
+
+    final numericOnInput = {
+      'label': 'numeric_on',
+      'locale': 'en',
+      'numeric': 'on',
+      'compare_type': '<',
+      's1': '2',
+      's2': '10',
+    };
+    final numericOnOutput =
+        jsonDecode(testCollation(jsonEncode(numericOnInput)))
+            as Map<String, dynamic>;
+    expect(numericOnOutput['result'], true);
+  });
+
   testWithFormatting('Check langnames output', () {
     final inputLine = {
       'label': '0001',
@@ -148,6 +189,26 @@ void main() {
     expect(decoded['result'], contains('Saturday, March 16, 2024'));
     expect(decoded['result'], contains('Pacific Daylight Time'));
   });
+
+  testWithFormatting(
+    'Check unsupported mixed dateStyle/timeStyle with with_era',
+    () {
+      final inputLine = {
+        'label': 'mixed_era',
+        'locale': 'en-US',
+        'input_string': '2024-03-17T00:00:00Z',
+        'options': {
+          'dateStyle': 'short',
+          'timeStyle': 'full',
+          'yearStyle': 'with_era',
+        },
+        'tz_offset_secs': 0,
+      };
+      final outputLine = testDateTimeFmt(jsonEncode(inputLine));
+      final decoded = jsonDecode(outputLine) as Map<String, dynamic>;
+      expect(decoded['error_type'], 'unsupported');
+    },
+  );
 
   testWithFormatting('decimal format compact', () {
     final input = {

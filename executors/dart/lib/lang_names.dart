@@ -4,9 +4,8 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:intl4x/display_names.dart';
-// ignore: implementation_imports
-import 'package:intl4x/src/ecma/ecma_native.dart'
-    if (dart.library.js_interop) 'package:intl4x/src/ecma/ecma_web.dart';
+
+const _useBrowser = bool.fromEnvironment('dart.library.js_interop');
 
 String testLangNames(String jsonEncoded) {
   final json = jsonDecode(jsonEncoded) as Map<String, dynamic>;
@@ -39,7 +38,7 @@ String testLangNames(String jsonEncoded) {
     });
     return jsonEncode(outputLine);
   }
-  if (!useBrowser && RegExp(r'-[0-9a-zA-Z]-').hasMatch(languageLabel)) {
+  if (!_useBrowser && RegExp(r'-[0-9a-zA-Z]-').hasMatch(languageLabel)) {
     outputLine.addAll({
       'error_type': 'unsupported',
       'unsupported':
