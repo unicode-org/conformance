@@ -3,9 +3,8 @@
 import 'dart:convert';
 
 import 'package:intl4x/collation.dart';
-// ignore: implementation_imports
-import 'package:intl4x/src/ecma/ecma_native.dart'
-    if (dart.library.js_interop) 'package:intl4x/src/ecma/ecma_web.dart';
+
+const _useBrowser = bool.fromEnvironment('dart.library.js_interop');
 
 String testCollation(String jsonEncoded) {
   final json = jsonDecode(jsonEncoded) as Map<String, dynamic>;
@@ -30,7 +29,7 @@ String testCollation(String jsonEncoded) {
     outputLine['error_message'] = 'Unsupported locale extension -kr-';
     return jsonEncode(outputLine);
   }
-  if (!useBrowser && localeString.contains('co-search')) {
+  if (!_useBrowser && localeString.contains('co-search')) {
     outputLine['error_type'] = 'unsupported';
     outputLine['unsupported'] = 'co-search';
     outputLine['error_message'] =
@@ -62,9 +61,13 @@ String testCollation(String jsonEncoded) {
     String() => null,
     Object() => throw UnimplementedError('strength must be of type String?'),
   };
-  final numeric = json.containsKey('numeric') ? true : null;
+  final numeric = switch (json['numeric']) {
+    'on' || true => true,
+    'off' || false => false,
+    _ => null,
+  };
   final caseFirst = CaseFirst.values
-      .where((value) => value.jsName == json['case_first'])
+      .where((value) => value.jsName == json['caseFirst'])
       .firstOrNull;
   final usage = localeString.contains('co-search') ? Usage.search : Usage.sort;
   final compareType = json['compare_type'] as String?;

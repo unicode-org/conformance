@@ -39,9 +39,9 @@ String testDateTimeFmt(String jsonEncoded) {
     return jsonEncode(returnJson);
   }
 
-  final rawSkeleton = testOptionsJson['skeleton'] as String?;
+  final skeleton = testOptionsJson['skeleton'] as String?;
   if (testOptionsJson['zoneStyle'] == 'location' ||
-      (rawSkeleton != null && rawSkeleton.contains('V'))) {
+      (skeleton != null && skeleton.contains('V'))) {
     returnJson['error_type'] = 'unsupported';
     returnJson['unsupported'] = 'location time zone style not supported';
     return jsonEncode(returnJson);
@@ -91,7 +91,6 @@ String testDateTimeFmt(String jsonEncoded) {
     offsetSeconds = (json['tz_offset_secs'] as num).toInt();
   }
 
-  final skeleton = testOptionsJson['skeleton'] as String?;
   final semanticSkeleton = testOptionsJson['semanticSkeleton'] as String?;
   final semanticSkeletonLength =
       testOptionsJson['semanticSkeletonLength'] as String?;
@@ -158,7 +157,7 @@ String testDateTimeFmt(String jsonEncoded) {
         ((semanticSkeleton ?? '').contains('Z') ||
             timeStyle == 'full' ||
             testOptionsJson.containsKey('zoneStyle') ||
-            (skeleton != null && RegExp(r'[zvOV]').hasMatch(skeleton)));
+            (skeleton != null && RegExp(r'[zvO]').hasMatch(skeleton)));
 
     String formattedDt;
     if (isZoned) {
@@ -254,11 +253,11 @@ ZonedDateTimeFormatter getZonedFormatter(
 ) {
   if (skeleton != null) {
     // Long Generic
-    if (skeleton.contains('vvvv') || skeleton.contains('VVVV')) {
+    if (skeleton.contains('vvvv')) {
       return formatter.withTimeZoneLongGeneric();
     }
     // Short Generic
-    else if (skeleton.contains('v') || skeleton.contains('V')) {
+    else if (skeleton.contains('v')) {
       return formatter.withTimeZoneShortGeneric();
     }
     // Long Offset
@@ -283,7 +282,6 @@ ZonedDateTimeFormatter getZonedFormatter(
     'specific' => formatter.withTimeZoneShort(),
     'full' => formatter.withTimeZoneLong(),
     'generic' => formatter.withTimeZoneLongGeneric(),
-    'location' => formatter.withTimeZoneShort(),
     'offset' => formatter.withTimeZoneLongOffset(),
     null => formatter.withTimeZoneLong(),
     String() => throw Exception('Unknown time zone style `$timeZoneStyle`'),
@@ -297,31 +295,24 @@ DateTimeFormatter getFormatterForStyle(
   Locale locale,
   TimePrecision? timePrecision,
 ) {
-  return switch ((dateStyle, timeStyle, yearStyle)) {
-    ('medium', null, null) => DateTimeFormat.yearMonthDay(
+  return switch ((dateStyle, timeStyle)) {
+    ('medium', null) => DateTimeFormat.yearMonthDay(
       locale: locale,
       length: DateTimeLength.medium,
+      yearStyle: yearStyle,
     ),
-    (null, 'short', _) => DateTimeFormat.time(
+    (null, 'short') => DateTimeFormat.time(
       locale: locale,
       length: DateTimeLength.short,
       timePrecision: timePrecision,
     ),
-    ('full', 'short', null) => DateTimeFormat.yearMonthDayWeekdayTime(
+    ('full', 'short' || 'full') => DateTimeFormat.yearMonthDayWeekdayTime(
       locale: locale,
       length: DateTimeLength.long,
-      timePrecision: timePrecision,
-    ),
-    ('full', 'full', null) => DateTimeFormat.yearMonthDayWeekdayTime(
-      locale: locale,
-      length: DateTimeLength.long,
-      timePrecision: timePrecision,
-    ),
-    (_, _, YearStyle.withEra) => DateTimeFormat.yearMonthDayWeekday(
-      locale: locale,
       yearStyle: yearStyle,
+      timePrecision: timePrecision,
     ),
-    (_, _, _) => throw Exception(
+    (_, _) => throw Exception(
       'Unknown combination of date style `$dateStyle`, time style `$timeStyle`, and year style `$yearStyle`',
     ),
   };

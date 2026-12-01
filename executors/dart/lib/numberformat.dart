@@ -3,12 +3,11 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:intl4x/number_format.dart';
 // ignore: implementation_imports
-import 'package:intl4x/src/ecma/ecma_native.dart'
-    if (dart.library.js_interop) 'package:intl4x/src/ecma/ecma_web.dart';
-// ignore: implementation_imports
 import 'package:intl4x/src/number_format/number_format_impl.dart';
 // ignore: implementation_imports
 import 'package:intl4x/src/number_format/number_format_options.dart';
+
+const _useBrowser = bool.fromEnvironment('dart.library.js_interop');
 
 String testDecimalFormat(String encoded, bool loggingEnabled, String version) {
   return testDecimalFormatWrapped(encoded, loggingEnabled);
@@ -138,7 +137,7 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
     }
   }
 
-  if (!useBrowser &&
+  if (!_useBrowser &&
       (options.style is UnitStyle ||
           options.style is PercentStyle ||
           options.style is CurrencyStyle ||
@@ -164,22 +163,9 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
     input = double.parse(rawInput) / 100.0;
   }
 
-  // Handle scale in the skeleton
   final skeletonTerms = skeleton?.split(' ') ?? [];
-  if (skeleton != null) {
-    if (loggingEnabled) {
-      print('# SKEL: $skeletonTerms');
-    }
-    final scaleRegex = RegExp(r'scale/(\d+\.\d*)');
-    final matchScale = scaleRegex.firstMatch(skeleton);
-    if (matchScale != null) {
-      // Get the value and use it
-      final scaleValue = double.parse(matchScale.group(1)!);
-      final numericInput = input is num
-          ? input.toDouble()
-          : double.parse(rawInput);
-      input = numericInput * scaleValue;
-    }
+  if (loggingEnabled && skeleton != null) {
+    print('# SKEL: $skeletonTerms');
   }
 
   final unsupportedOptions = _getUnsupportedSkeletonterms(
