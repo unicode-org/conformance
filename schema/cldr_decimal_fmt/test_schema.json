@@ -1,0 +1,107 @@
+{"$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/unicode/conformance/cldr_decimal_fmt_test.json",
+ "title": "ICU Conformance test data description",
+ "description": "This documents the format of the CLDR decimal format test data for execution",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+   "test_type": {
+     "description": "The name of the test",
+     "const": "cldr_decimal_fmt"
+   },
+   "Test scenario": {
+     "type": "string",
+     "description": "Obsolete tag to be removed and replaced with test_type"
+   },
+   "description": {
+     "type": "string"
+   },
+   "source": {
+     "type": "object",
+     "properties": {
+       "repository": {
+         "type": "string"
+       },
+       "path": {
+         "type": "string"
+       }
+     }
+   },
+   "url": {
+     "type": "string"
+   },
+   "tests": {
+     "description": "list of N tests for decimal formatting",
+     "type": "array",
+     "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+         "label": {
+           "description": "A numeric ID, unique for the set of tests",
+           "type": "string"
+         },
+         "hexhash": {
+           "description": "A hexadecimal hash code for the test without the label",
+           "type": "string"
+         },
+         "locale": {
+           "description": "language tag for formatting the output",
+           "type": "string"
+         },
+         "skeleton": {
+           "description": "ICU number skeleton with the same meaning as the options",
+           "type": "string"
+         },
+         "input": {
+           "description": "string representation of the number to be formatted. It may use an exponent, e.g., 1.0E7",
+           "type": "string"
+         },
+         "options": {
+           "description": "Formatting parameters for the number. They follow ECMA-402",
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+             "style": {
+               "type": "string",
+               "description": "decimal, or percent to multiply by 100 and show the percent sign",
+               "enum": ["decimal", "percent"],
+               "default": "decimal"
+             },
+             "notation": {
+               "type": "string",
+               "description": "standard, compact or scientific notation",
+               "enum": ["standard", "compact", "scientific"],
+               "default": "standard"
+             },
+             "compactDisplay": {
+               "type": "string",
+               "description": "length of the compact format",
+               "enum": ["short", "long"],
+               "default": "short"
+             },
+             "maximumFractionDigits": {
+               "type": "integer",
+               "description": "the most fraction digits to show",
+               "minimum": 0,
+               "maximum": 100
+             },
+             "roundingMode": {
+               "type": "string",
+               "description": "how to round to maximumFractionDigits",
+               "enum": ["ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven"]
+             }
+           }
+         }
+       },
+       "required": [
+         "label",
+         "locale",
+         "input",
+         "options"
+       ]
+     }
+   }
+ },
+ "required": ["test_type", "tests"]
+}

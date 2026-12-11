@@ -1,0 +1,49 @@
+{"$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/unicode/conformance/cldr_decimal_fmt_result_schema.json",
+ "title": "ICU CLDR decimal format result data description",
+ "description": "This documents the format of the CLDR decimal format test output",
+ "type": "object",
+ "properties": {
+   "test_type": {
+     "description": "The name of the test",
+     "const": "cldr_decimal_fmt"
+   },
+   "tests": {
+     "type": "array",
+     "items": {
+       "type": "object",
+       "additionalProperties": true,
+       "properties": {
+         "label": {
+           "description": "A numeric ID, unique for the set of tests",
+           "type": "string"
+         },
+         "result": {
+           "description": "What was actually returned",
+           "type": "string"
+         },
+         "unsupported": {
+           "description": "Why the executor cannot run the test",
+           "type": "string"
+         },
+         "error": {
+           "type": "string",
+           "description": "what went wrong"
+         },
+         "error_type": {
+           "description": "The kind of error",
+           "type": "string"
+         },
+         "error_detail": {
+           "description": "More about the failure",
+           "type": ["object", "string"]
+         }
+       },
+       "required": [
+         "label"
+       ]
+     }
+   }
+ },
+ "required": ["tests", "test_type"]
+}
