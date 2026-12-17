@@ -173,8 +173,8 @@ packages:
     dependency: "direct main"
     description:
       path: "pkgs/intl4x"
-      ref: "4f7ff819c423580411ee3bd9f8a4614ce3e31679"
-      resolved-ref: "4f7ff819c423580411ee3bd9f8a4614ce3e31679"
+      ref: "3ebd66b290e24397aa6632bd504540c26a3e189a"
+      resolved-ref: "3ebd66b290e24397aa6632bd504540c26a3e189a"
       url: "https://github.com/dart-lang/i18n.git"
     source: git
     version: "1.0.2-wip"
