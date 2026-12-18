@@ -22,7 +22,8 @@ String testDateTimeFmt(String jsonEncoded) {
   try {
     locale = Locale.parse(localeString.replaceAll('_', '-'));
   } catch (e) {
-    returnJson['error'] = 'Invalid locale format: ${e.toString()}';
+    returnJson['error_type'] = 'unsupported';
+    returnJson['unsupported'] = 'Invalid locale format: ${e.toString()}';
     returnJson['locale'] = localeString;
     return jsonEncode(returnJson);
   }
@@ -32,9 +33,17 @@ String testDateTimeFmt(String jsonEncoded) {
     testOptionsJson = json['options'] as Map<String, dynamic>;
   }
 
-  if (testOptionsJson['dateTimeFormatType'] == 'atTime') {
+  if (testOptionsJson['dateTimeFormatType'] == 'standard') {
     returnJson['error_type'] = 'unsupported';
-    returnJson['unsupported'] = '`at` not supported';
+    returnJson['unsupported'] = 'standard dateTimeFormatType not supported';
+    return jsonEncode(returnJson);
+  }
+
+  final skeleton = testOptionsJson['skeleton'] as String?;
+  if (testOptionsJson['zoneStyle'] == 'location' ||
+      (skeleton != null && skeleton.contains('V'))) {
+    returnJson['error_type'] = 'unsupported';
+    returnJson['unsupported'] = 'location time zone style not supported';
     return jsonEncode(returnJson);
   }
 
@@ -44,14 +53,33 @@ String testDateTimeFmt(String jsonEncoded) {
   Calendar? calendar;
   if (testOptionsJson.containsKey('calendar')) {
     calendarString = testOptionsJson['calendar'] as String;
-    // Note: intl4x's DateTimeFormatOptions directly supports calendar as a string.
-    // However, checking supported calendars via `intl_locale.calendars`
-    // is not directly available in `intl4x`'s current Locale API for all calendars.
-    // If a calendar is unsupported, the `DateTimeFormat` constructor might throw,
-    // or it might fall back. We'll rely on intl4x's internal handling.
     calendar = Calendar.values.firstWhereOrNull(
       (calendar) => calendar.jsName == calendarString,
     );
+    if (calendar != null) {
+      locale = locale.withCalendar(calendar);
+    } else {
+      returnJson['error_type'] = 'unsupported';
+      returnJson['unsupported'] = 'Unsupported calendar: $calendarString';
+      return jsonEncode(returnJson);
+    }
+  }
+
+  if (testOptionsJson.containsKey('hourCycle')) {
+    final hourCycleStr = testOptionsJson['hourCycle'] as String;
+    final clockStyle = switch (hourCycleStr) {
+      'h11' => ClockStyle.zeroToEleven,
+      'h12' => ClockStyle.oneToTwelve,
+      'h23' => ClockStyle.zeroToTwentyThree,
+      _ => null,
+    };
+    if (clockStyle != null) {
+      locale = locale.withClockStyle(clockStyle);
+    } else {
+      returnJson['error_type'] = 'unsupported';
+      returnJson['unsupported'] = 'Unsupported hourCycle: $hourCycleStr';
+      return jsonEncode(returnJson);
+    }
   }
 
   // ignore: unused_local_variable - to be used with the timezoneformatter
@@ -63,7 +91,6 @@ String testDateTimeFmt(String jsonEncoded) {
     offsetSeconds = (json['tz_offset_secs'] as num).toInt();
   }
 
-  final skeleton = testOptionsJson['skeleton'] as String?;
   final semanticSkeleton = testOptionsJson['semanticSkeleton'] as String?;
   final semanticSkeletonLength =
       testOptionsJson['semanticSkeletonLength'] as String?;
@@ -119,15 +146,26 @@ String testDateTimeFmt(String jsonEncoded) {
             locale,
             timePrecision,
           );
+    final offset = offsetSeconds != null
+        ? Duration(seconds: offsetSeconds)
+        : Duration.zero;
+    final dateToFormat = testDate!.add(offset);
+
+    final isZoned =
+        formatter is DateTimeFormatter &&
+        timeZoneName != null &&
+        ((semanticSkeleton ?? '').contains('Z') ||
+            timeStyle == 'full' ||
+            testOptionsJson.containsKey('zoneStyle') ||
+            (skeleton != null && RegExp(r'[zvO]').hasMatch(skeleton)));
+
     String formattedDt;
-    if (formatter is DateTimeFormatter &&
-        (semanticSkeleton ?? '').contains('Z')) {
-      final offset = Duration(seconds: offsetSeconds!);
+    if (isZoned) {
       final zoneStyle = testOptionsJson['zoneStyle'] as String?;
       final zonedFormatter = getZonedFormatter(zoneStyle, formatter, skeleton);
-      formattedDt = zonedFormatter.format(testDate!.add(offset), timeZoneName!);
+      formattedDt = zonedFormatter.format(dateToFormat, timeZoneName);
     } else {
-      formattedDt = formatter.format(testDate!);
+      formattedDt = formatter.format(dateToFormat);
     }
     returnJson['result'] = formattedDt;
   } on Exception catch (e) {
@@ -137,8 +175,8 @@ String testDateTimeFmt(String jsonEncoded) {
   }
   returnJson['actual_options'] = {
     'locale': locale.toString(),
-    if (dateStyle != null) 'dateStyle': dateStyle,
-    if (timeStyle != null) 'timeStyle': timeStyle,
+    'dateStyle': ?dateStyle,
+    'timeStyle': ?timeStyle,
     if (yearStyle != null) 'yearStyle': yearStyle.name,
     if (calendar != null) 'calendar': calendar.jsName,
   };
@@ -175,9 +213,16 @@ DateTimeFormatterStandalone getFormatterForSkeleton(
       length: semanticDateStyle,
       timePrecision: timePrecision,
     ),
-    'YMD' || 'YMDT' || 'YMDTZ' => DateTimeFormat.yearMonthDay(
+    'YMD' => DateTimeFormat.yearMonthDay(
       locale: locale,
       length: semanticDateStyle,
+      yearStyle: yearStyle,
+    ),
+    'YMDT' || 'YMDTZ' => DateTimeFormat.yearMonthDayTime(
+      locale: locale,
+      length: semanticDateStyle,
+      yearStyle: yearStyle,
+      timePrecision: timePrecision,
     ),
     'YMDE' => DateTimeFormat.yearMonthDayWeekday(
       locale: locale,
@@ -187,6 +232,7 @@ DateTimeFormatterStandalone getFormatterForSkeleton(
     'YMDET' || 'YMDETZ' => DateTimeFormat.yearMonthDayWeekdayTime(
       locale: locale,
       length: semanticDateStyle,
+      yearStyle: yearStyle,
       timePrecision: timePrecision,
     ),
     'M' => DateTimeFormat.month(locale: locale, length: semanticDateStyle),
@@ -207,11 +253,11 @@ ZonedDateTimeFormatter getZonedFormatter(
 ) {
   if (skeleton != null) {
     // Long Generic
-    if (skeleton.contains('vvvv') || skeleton.contains('VVVV')) {
+    if (skeleton.contains('vvvv')) {
       return formatter.withTimeZoneLongGeneric();
     }
     // Short Generic
-    else if (skeleton.contains('v') || skeleton.contains('V')) {
+    else if (skeleton.contains('v')) {
       return formatter.withTimeZoneShortGeneric();
     }
     // Long Offset
@@ -234,11 +280,10 @@ ZonedDateTimeFormatter getZonedFormatter(
   return switch (timeZoneStyle) {
     'short' => formatter.withTimeZoneShort(),
     'specific' => formatter.withTimeZoneShort(),
-    'full' => formatter.withTimeZoneLongGeneric(),
+    'full' => formatter.withTimeZoneLong(),
     'generic' => formatter.withTimeZoneLongGeneric(),
-    'location' => formatter.withTimeZoneShort(),
-    'offset' => formatter.withTimeZoneLongGeneric(),
-    null => formatter.withTimeZoneLongGeneric(),
+    'offset' => formatter.withTimeZoneLongOffset(),
+    null => formatter.withTimeZoneLong(),
     String() => throw Exception('Unknown time zone style `$timeZoneStyle`'),
   };
 }
@@ -250,43 +295,24 @@ DateTimeFormatter getFormatterForStyle(
   Locale locale,
   TimePrecision? timePrecision,
 ) {
-  print((dateStyle, timeStyle, yearStyle));
-  return switch ((dateStyle, timeStyle, yearStyle)) {
-    ('medium', null, null) => DateTimeFormat.yearMonthDay(
+  return switch ((dateStyle, timeStyle)) {
+    ('medium', null) => DateTimeFormat.yearMonthDay(
       locale: locale,
       length: DateTimeLength.medium,
-    ),
-    (null, 'short', _) => DateTimeFormat.time(
-      locale: locale,
-      length: DateTimeLength.short,
-      timePrecision: timePrecision,
-    ),
-    ('full', 'short', null) => DateTimeFormat.yearMonthDayWeekdayTime(
-      locale: locale,
-      length: DateTimeLength.long,
-      timePrecision: timePrecision,
-    ),
-    ('full', 'full', null) => DateTimeFormat.yearMonthDayWeekdayTime(
-      locale: locale,
-      length: DateTimeLength.long,
-      timePrecision: timePrecision,
-    ),
-    ('short', 'full', null) => DateTimeFormat.yearMonthDayTime(
-      locale: locale,
-      length: DateTimeLength.short,
-    ),
-    ('short', 'full', YearStyle.withEra) =>
-      DateTimeFormat.yearMonthDayWeekdayTime(
-        locale: locale,
-        length: DateTimeLength.short,
-        yearStyle: yearStyle,
-        timePrecision: timePrecision,
-      ),
-    (_, _, YearStyle.withEra) => DateTimeFormat.yearMonthDayWeekday(
-      locale: locale,
       yearStyle: yearStyle,
     ),
-    (_, _, _) => throw Exception(
+    (null, 'short') => DateTimeFormat.time(
+      locale: locale,
+      length: DateTimeLength.short,
+      timePrecision: timePrecision,
+    ),
+    ('full', 'short' || 'full') => DateTimeFormat.yearMonthDayWeekdayTime(
+      locale: locale,
+      length: DateTimeLength.long,
+      yearStyle: yearStyle,
+      timePrecision: timePrecision,
+    ),
+    (_, _) => throw Exception(
       'Unknown combination of date style `$dateStyle`, time style `$timeStyle`, and year style `$yearStyle`',
     ),
   };

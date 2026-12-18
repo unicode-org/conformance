@@ -1,15 +1,13 @@
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
-import 'package:intl4x/datetime_format.dart';
 import 'package:intl4x/number_format.dart';
-// ignore: implementation_imports
-import 'package:intl4x/src/ecma/ecma_native.dart'
-    if (dart.library.js_interop) 'package:intl4x/src/ecma/ecma_web.dart';
 // ignore: implementation_imports
 import 'package:intl4x/src/number_format/number_format_impl.dart';
 // ignore: implementation_imports
 import 'package:intl4x/src/number_format/number_format_options.dart';
+
+const _useBrowser = bool.fromEnvironment('dart.library.js_interop');
 
 String testDecimalFormat(String encoded, bool loggingEnabled, String version) {
   return testDecimalFormatWrapped(encoded, loggingEnabled);
@@ -39,20 +37,81 @@ const _unsupportedSkeletonTerms = [
   'decimal-always',
 ];
 
+const _unsupportedRoundingModes = ['halfOdd', 'unnecessary'];
+
+final _unsupportedPatternRegexes = [
+  RegExp(
+    r'0+0\.#+E',
+  ), // More than one significant integer digit with scientific
+  RegExp(r'^\.0#*E'), // Zero significant integer digits with scientific
+];
+
+const _supportedOptionKeys = {
+  'compactDisplay',
+  'currency',
+  'currencyDisplay',
+  'currencySign',
+  'localeMatcher',
+  'notation',
+  'numberingSystem',
+  'signDisplay',
+  'style',
+  'unit',
+  'unitDisplay',
+  'useGrouping',
+  'roundingMode',
+  'roundingPriority',
+  'roundingIncrement',
+  'trailingZeroDisplay',
+  'minimumIntegerDigits',
+  'minimumFractionDigits',
+  'maximumFractionDigits',
+  'minimumSignificantDigits',
+  'maximumSignificantDigits',
+};
+
 String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
   final json = jsonDecode(encoded) as Map<String, dynamic>;
   final label = json['label'] as String?;
   final skeleton = json['skeleton'] as String?;
   final pattern = json['pattern'] as String?;
   final rounding = json['rounding'] as String?;
-  var input = double.parse(
-    json['input'] as String,
-  ); // May be changed with some options
+  final rawInput = json['input'] as String;
+
+  if (pattern != null) {
+    for (final regex in _unsupportedPatternRegexes) {
+      if (regex.hasMatch(pattern)) {
+        return jsonEncode({
+          'label': label,
+          'unsupported': 'unsupported_options',
+          'error_type': 'unsupported',
+          'error_detail': {
+            'unsupported_options': ['pattern: $pattern'],
+          },
+        });
+      }
+    }
+  }
 
   // If options are in the JSON, use them...
   NumberFormatOptions options;
   final jsonOptions = (json['options'] ?? {}) as Map<String, dynamic>;
   if (jsonOptions.isNotEmpty) {
+    final unsupportedOptionKeys = <String>[
+      for (final entry in jsonOptions.entries)
+        if (!_supportedOptionKeys.contains(entry.key))
+          '${entry.key}:${entry.value}',
+      if (_unsupportedRoundingModes.contains(jsonOptions['roundingMode']))
+        jsonOptions['roundingMode'] as String,
+    ];
+    if (unsupportedOptionKeys.isNotEmpty) {
+      return jsonEncode({
+        'label': label,
+        'unsupported': 'unsupported_options',
+        'error_type': 'unsupported',
+        'error_detail': {'unsupported_options': unsupportedOptionKeys},
+      });
+    }
     try {
       options = _fromJson(jsonOptions);
     } catch (e) {
@@ -72,17 +131,23 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
       return jsonEncode({
         'error': error.toString(),
         'error_type': 'unsupported',
+        'unsupported': error.toString(),
         'label': label,
       });
     }
   }
 
-  if (!useBrowser &&
+  if (!_useBrowser &&
       (options.style is UnitStyle ||
           options.style is PercentStyle ||
-          options.style is CurrencyStyle)) {
+          options.style is CurrencyStyle ||
+          options.notation is CompactNotation ||
+          options.notation is ScientificNotation ||
+          options.notation is EngineeringNotation ||
+          options.digits?.roundingIncrement != null)) {
     return jsonEncode({
-      'error': 'Unit, percent, or currency style are not supported yet',
+      'error':
+          'Unit, percent, currency styles, non-standard notations, and roundingIncrement are not supported on native yet',
       'error_type': 'unsupported',
       'unsupported': 'unsupported_options',
       'label': label,
@@ -90,26 +155,17 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
   }
   // Default maximumFractionDigits and rounding modes are set in test generation
 
+  Object input = rawInput;
   // Check each option for implementation.
   // Handle percent - input value is the basis of the actual percent
   // expected, e.g., input='0.25' should be interpreted '0.25%'
   if (options.style is PercentStyle) {
-    input = input / 100.0;
+    input = double.parse(rawInput) / 100.0;
   }
 
-  // Handle scale in the skeleton
   final skeletonTerms = skeleton?.split(' ') ?? [];
-  if (skeleton != null) {
-    if (loggingEnabled) {
-      print('# SKEL: $skeletonTerms');
-    }
-    final scaleRegex = RegExp(r'scale/(\d+\.\d*)');
-    final matchScale = scaleRegex.firstMatch(skeleton);
-    if (matchScale != null) {
-      // Get the value and use it
-      final scaleValue = double.parse(matchScale.group(1)!);
-      input = input * scaleValue;
-    }
+  if (loggingEnabled && skeleton != null) {
+    print('# SKEL: $skeletonTerms');
   }
 
   final unsupportedOptions = _getUnsupportedSkeletonterms(
@@ -218,6 +274,7 @@ NumberFormatOptions _fromJson(Map<String, dynamic> options) {
       .firstOrNull;
   final style = [
     DecimalStyle(),
+    PercentStyle(),
     if (currency != null)
       CurrencyStyle(
         currency: currency,
@@ -247,9 +304,11 @@ NumberFormatOptions _fromJson(Map<String, dynamic> options) {
   final useGrouping = Grouping.values
       .where((element) => element.jsName == options['useGrouping'])
       .firstOrNull;
-  final roundingMode = RoundingMode.values
-      .where((element) => element.name == options['roundingMode'])
-      .firstOrNull;
+  final roundingMode =
+      RoundingMode.values
+          .where((element) => element.name == options['roundingMode'])
+          .firstOrNull ??
+      RoundingMode.halfEven;
   final trailingZeroDisplay = TrailingZeroDisplay.values
       .where((element) => element.name == options['trailingZeroDisplay'])
       .firstOrNull;
