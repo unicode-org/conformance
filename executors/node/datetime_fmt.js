@@ -125,15 +125,7 @@ module.exports = {
 
       // This may be specified explicitly in options.
       if ('hourCycle' in input_options) {
-        if (input_options['hourCycle'] === 'clock12') {
-          delete test_options['hourCycle'];
-          test_options['hour12'] = true;
-        } else if (input_options['hourCycle'] === 'clock24') {
-          delete test_options['hourCycle'];
-          test_options['hour12'] = false;
-        } else {
-          test_options['hourCycle'] = input_options['hourCycle'];
-        }
+        test_options['hourCycle'] = input_options['hourCycle'];
       }
     }
 
