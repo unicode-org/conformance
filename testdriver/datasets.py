@@ -54,6 +54,7 @@ class ICUVersion(Enum):
   ICU76 = "76"
   ICU77 = "77"
   ICU78 = "78"
+  ICU79 = "79"
 
 # TODO: Consider adding a trunk version for testing ICU / CLDR before
 # a complete release.
@@ -81,6 +82,7 @@ class CLDRVersion(Enum):
   CLDR46 = "46"
   CLDR47 = "47"
   CLDR48 = "48"
+  CLDR49 = "49"
 
 def latestCldrVersion():
   return CLDRVersion.CLDR43  # TODO: Fix this
@@ -103,6 +105,7 @@ cldr_icu_map = {
     CLDRVersion.CLDR46: [ICUVersion.ICU76],
     CLDRVersion.CLDR47: [ICUVersion.ICU77],
     CLDRVersion.CLDR48: [ICUVersion.ICU78],
+    CLDRVersion.CLDR49: [ICUVersion.ICU79],
 }
 
 # TODO: Can this be added to a configuration file?
