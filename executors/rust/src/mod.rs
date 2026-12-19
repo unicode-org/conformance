@@ -2,6 +2,19 @@ mod compat;
 mod try_or_return_error;
 
 pub mod collator;
+// The currency formatter constructors used here exist from ICU4X 2.4.
+#[cfg(not(any(
+    ver = "1.3",
+    ver = "1.4",
+    ver = "1.5",
+    ver = "2.0-beta1",
+    ver = "2.0-beta2",
+    ver = "2.0",
+    ver = "2.1",
+    ver = "2.2",
+    ver = "2.3"
+)))]
+pub mod currencyfmt;
 pub mod decimalfmt;
 pub mod displaynames;
 pub mod likelysubtags;

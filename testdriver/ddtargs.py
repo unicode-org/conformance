@@ -32,7 +32,7 @@ class DdtOptions():
     self.parallel_mode = None  # For each exec or using N CPUs?
     self.exec_mode = 'one_test'  # Default. 'multi_test
 
-type_options = ['collation', 'datetime_fmt',
+type_options = ['collation', 'currency_fmt', 'datetime_fmt',
                 'decimal_fmt', 'display_names',
                 'number_fmt', 'lang_names', 'likely_subtags', 'list_fmt',
                 'message_fmt2', 'rdt_fmt', 'plural_rules',

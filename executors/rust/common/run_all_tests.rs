@@ -28,6 +28,7 @@ pub type ExecutorFn = fn(&Value) -> Result<Value, String>;
 
 pub struct ExecutorFns {
     pub run_collation_test: ExecutorFn,
+    pub run_currency_fmt_test: ExecutorFn,
     pub run_datetimeformat_test: ExecutorFn,
     pub run_likelysubtags_test: ExecutorFn,
     pub run_list_fmt_test: ExecutorFn,
@@ -41,6 +42,36 @@ pub struct ExecutorFns {
 pub fn main() -> io::Result<()> {
     let executor_fns = ExecutorFns {
         run_collation_test: executors::collator::run_collation_test,
+        #[cfg(not(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2",
+            ver = "2.3"
+        )))]
+        run_currency_fmt_test: executors::currencyfmt::run_currency_fmt_test,
+        #[cfg(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2",
+            ver = "2.3"
+        ))]
+        run_currency_fmt_test: |json_obj| {
+            Ok(json!({
+                "label": json_obj["label"],
+                "unsupported": "currency_fmt needs ICU4X 2.4 or later",
+                "error_type": "unsupported",
+            }))
+        },
         run_datetimeformat_test: executors::datetimefmt::run_datetimeformat_test,
         run_likelysubtags_test: executors::likelysubtags::run_likelysubtags_test,
         run_list_fmt_test: executors::listfmt::run_list_fmt_test,
@@ -115,6 +146,8 @@ pub fn run_all_tests(fns: ExecutorFns) -> io::Result<()> {
             // TODO!!! : supported_test_map to call the functions.
             let json_result = if test_type == "collation" {
                 (fns.run_collation_test)(&json_info)
+            } else if test_type == "currency_fmt" {
+                (fns.run_currency_fmt_test)(&json_info)
             } else if (test_type == "decimal_fmt") || (test_type == "number_fmt") {
                 (fns.run_numberformat_test)(&json_info)
             } else if (test_type == "display_names")

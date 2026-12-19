@@ -3,6 +3,7 @@ from enum import Enum
 
 class TestType(str, Enum):
     COLLATION = "collation"
+    CURRENCY_FMT = "currency_fmt"
     DATETIME_FMT = "datetime_fmt"
     LANG_NAMES = "lang_names"
     LIKELY_SUBTAGS = "likely_subtags"

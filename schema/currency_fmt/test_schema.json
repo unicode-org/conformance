@@ -1,0 +1,115 @@
+{"$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/unicode/conformance/currency_fmt_test.json",
+ "title": "ICU Conformance test data description",
+ "description": "This documents the format of currency format test data for execution",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+   "test_type": {
+     "description": "The name of the test",
+     "const": "currency_fmt"
+   },
+   "Test scenario": {
+     "type": "string",
+     "description": "Obsolete tag to be removed and replaced with test_type"
+   },
+   "description": {
+     "type": "string"
+   },
+   "source": {
+     "type": "object",
+     "properties": {
+       "repository": {
+         "type": "string"
+       },
+       "path": {
+         "type": "string"
+       }
+     }
+   },
+   "url": {
+     "type": "string"
+   },
+   "tests": {
+     "description": "list of N tests for currency formatting",
+     "type": "array",
+     "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+         "label": {
+           "description": "A numeric ID, unique for the set of tests",
+           "type": "string"
+         },
+         "hexhash": {
+           "description": "A hexadecimal hash code for the test without the label",
+           "type": "string"
+         },
+         "locale": {
+           "description": "language tag for formatting the output",
+           "type": "string"
+         },
+         "skeleton": {
+           "description": "ICU number skeleton with the same meaning as the options",
+           "type": "string"
+         },
+         "input": {
+           "description": "string representation of the amount to be formatted. It may use an exponent, e.g., 1.0E7",
+           "type": "string"
+         },
+         "options": {
+           "description": "Formatting parameters for the amount. They follow ECMA-402, except for the currencyDisplay value noCurrency",
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+             "style": {
+               "description": "always currency",
+               "const": "currency"
+             },
+             "currency": {
+               "type": "string",
+               "description": "ISO 4217 code of the currency",
+               "pattern": "^[A-Z]{3}$"
+             },
+             "currencyDisplay": {
+               "type": "string",
+               "description": "how to show the currency. noCurrency formats the amount for the currency and leaves the currency out. It is not an ECMA-402 value",
+               "enum": ["symbol", "narrowSymbol", "code", "name", "noCurrency"],
+               "default": "symbol"
+             },
+             "currencySign": {
+               "type": "string",
+               "description": "standard or accounting format",
+               "enum": ["standard", "accounting"],
+               "default": "standard"
+             },
+             "notation": {
+               "type": "string",
+               "description": "compact selects the compact currency formats",
+               "enum": ["standard", "compact"],
+               "default": "standard"
+             },
+             "compactDisplay": {
+               "type": "string",
+               "description": "length of the compact format",
+               "enum": ["short", "long"],
+               "default": "short"
+             }
+           },
+           "required": [
+             "style",
+             "currency"
+           ]
+         }
+       },
+       "required": [
+         "label",
+         "locale",
+         "input",
+         "options"
+       ]
+     }
+   }
+ },
+ "required": ["test_type", "tests"]
+}

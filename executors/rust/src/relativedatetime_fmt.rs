@@ -192,13 +192,13 @@ pub fn run_relativedatetimeformat_test(json_obj: &Value) -> Result<Value, String
         style = option_struct.style.as_ref().unwrap();
     }
 
-    // Get numeric option
+    // Get numeric option. It is an `Option` from ICU4X 2.4, so use `into()`.
     let mut options = RelativeTimeFormatterOptions::default();
     if option_struct.numeric.as_deref() == Some("auto") {
-        options.numeric = Numeric::Auto;
+        options.numeric = Numeric::Auto.into();
     } else {
         // The default
-        options.numeric = Numeric::Always;
+        options.numeric = Numeric::Always.into();
     }
 
     // Use unit & style to select the correct constructor.
@@ -217,6 +217,10 @@ pub fn run_relativedatetimeformat_test(json_obj: &Value) -> Result<Value, String
         }
     };
 
+    // The unreleased ICU4X takes the count by reference.
+    #[cfg(ver = "main")]
+    let formatted_result = formatter.format(&count);
+    #[cfg(not(ver = "main"))]
     let formatted_result = formatter.format(count.clone());
     let result_string = formatted_result.to_string();
     Ok(json!({
