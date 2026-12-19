@@ -54,7 +54,7 @@
              "hourCycle": {
                "type": "string",
                "description": "The hour cycle to use",
-               "enum": ["h11", "h12", "h23"]
+               "enum": ["h11", "h12", "h23", "clock12", "clock24"]
              },
              "timeZone": {
                "type": "string",

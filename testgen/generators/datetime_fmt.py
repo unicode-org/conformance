@@ -103,12 +103,7 @@ class DateTimeFmtGenerator(DataGenerator):
                     options['semanticSkeletonLength'] = test_item['semanticSkeletonLength']
 
                 if 'hourCycle' in test_item:
-                    hour_cycle = test_item['hourCycle'].lower()
-                    if hour_cycle == 'clock12':
-                        hour_cycle = 'h12'
-                    elif hour_cycle == 'clock24':
-                        hour_cycle = 'h23'
-                    options['hourCycle'] = hour_cycle
+                    options['hourCycle'] = test_item['hourCycle'].lower()
 
                 new_test = {
                     'label': label_str,
