@@ -247,7 +247,8 @@ class Verifier:
                 self.verify_one_plan(vplan)
 
     # For one VerifyPlan, get data and run verification
-    def verify_one_plan(self, vplan):
+    @staticmethod
+    def verify_one_plan(vplan):
         result = {}
 
         # Read data
