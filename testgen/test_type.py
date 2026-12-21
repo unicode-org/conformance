@@ -2,6 +2,7 @@ from enum import Enum
 
 
 class TestType(str, Enum):
+    CLDR_DECIMAL_FMT = "cldr_decimal_fmt"
     COLLATION = "collation"
     DATETIME_FMT = "datetime_fmt"
     LANG_NAMES = "lang_names"
