@@ -4,6 +4,7 @@ from enum import Enum
 class TestType(str, Enum):
     CLDR_DECIMAL_FMT = "cldr_decimal_fmt"
     COLLATION = "collation"
+    CURRENCY_FMT = "currency_fmt"
     DATETIME_FMT = "datetime_fmt"
     LANG_NAMES = "lang_names"
     LIKELY_SUBTAGS = "likely_subtags"
