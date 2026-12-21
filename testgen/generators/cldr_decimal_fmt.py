@@ -11,9 +11,9 @@ style options and as an ICU number skeleton, like the number_fmt tests.
 
 The CLDR generator formats with the ICU defaults, so the tests state those
 defaults as options: at most 6 fraction digits with half-even rounding for the
-standard, percent and scientific formats. The compact formats use the compact
-rounding of ICU (round to an integer, but keep at least 2 significant digits),
-which has no ECMA-402 option, so no rounding options are given for them.
+standard, percent and scientific formats, and half-even rounding for the
+compact formats. Compact precision (round to an integer, keeping at least 2
+significant digits) is left implicit, since it has no ECMA-402 option.
 """
 import glob
 import logging
@@ -38,11 +38,19 @@ DEFAULT_ROUNDING_STEMS = [".######", "rounding-mode-half-even"]
 FORMATS = {
     ("decimal", ""): (dict(DEFAULT_ROUNDING), DEFAULT_ROUNDING_STEMS),
     ("decimal", "short"): (
-        {"notation": "compact", "compactDisplay": "short"},
+        {
+            "notation": "compact",
+            "compactDisplay": "short",
+            "roundingMode": "halfEven",
+        },
         ["compact-short"],
     ),
     ("decimal", "long"): (
-        {"notation": "compact", "compactDisplay": "long"},
+        {
+            "notation": "compact",
+            "compactDisplay": "long",
+            "roundingMode": "halfEven",
+        },
         ["compact-long"],
     ),
     # ICU multiplies by 100 (scale/100), as ECMA-402 does for style percent.
@@ -118,7 +126,7 @@ class CldrDecimalFmtGenerator(DataGenerator):
     def read_tsv(self, path):
         # Returns one dictionary per data line. The expected value can start
         # or end with a space or a no-break space, so nothing is stripped.
-        with open(path, encoding="utf-8", newline="") as tsv_file:
+        with open(path, encoding="utf-8") as tsv_file:
             lines = tsv_file.read().split("\n")
 
         rows = []

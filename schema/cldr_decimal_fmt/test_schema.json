@@ -88,7 +88,7 @@
              },
              "roundingMode": {
                "type": "string",
-               "description": "how to round to maximumFractionDigits",
+               "description": "how to round formatted numbers",
                "enum": ["ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven"]
              }
            }

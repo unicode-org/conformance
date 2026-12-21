@@ -96,12 +96,21 @@ pub fn run_cldr_decimal_fmt_test(json_obj: &Value) -> Result<Value, String> {
     let style = options.style.as_deref().unwrap_or("decimal");
     let notation = options.notation.as_deref().unwrap_or("standard");
     let compact_display = options.compact_display.as_deref();
-    if notation == "compact" && options.maximum_fraction_digits.is_some() {
-        return Ok(unsupported(
-            label,
-            "maximumFractionDigits with compact notation",
-            json_obj,
-        ));
+    if notation == "compact" {
+        if options.maximum_fraction_digits.is_some() {
+            return Ok(unsupported(
+                label,
+                "maximumFractionDigits with compact notation",
+                json_obj,
+            ));
+        }
+        if !matches!(options.rounding_mode.as_deref(), None | Some("halfEven")) {
+            return Ok(unsupported(
+                label,
+                "roundingMode with compact notation",
+                json_obj,
+            ));
+        }
     }
 
     let result = match (style, notation, compact_display) {
