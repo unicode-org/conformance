@@ -2,22 +2,17 @@ name: dart_executor
 publish_to: none
 
 environment:
-  sdk: ^3.12.0
+  sdk: ^3.13.0
 
 dependencies:
   collection: ^1.19.1
-  icu4x: ^2.3.2
-  intl4x:
-    git:
-      url: https://github.com/dart-lang/i18n.git
-      path: pkgs/intl4x
-      ref: 3ebd66b290e24397aa6632bd504540c26a3e189a
+  intl4x: 1.1.0
   node_preamble: ^2.0.2
   pubspec_lock_parse: ^2.2.0
 
 dev_dependencies:
   lints: ^6.1.0
-  meta: ^1.18.3
+  meta: ^1.19.0
   test: ^1.31.2
 
 

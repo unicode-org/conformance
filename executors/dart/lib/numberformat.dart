@@ -146,8 +146,7 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
           options.notation is EngineeringNotation ||
           options.digits?.roundingIncrement != null)) {
     return jsonEncode({
-      'error':
-          'Unit, percent, currency styles, non-standard notations, and roundingIncrement are not supported on native yet',
+      'error': 'Unit, percent, currency styles, non-standard notations, and roundingIncrement are not supported on native yet',
       'error_type': 'unsupported',
       'unsupported': 'unsupported_options',
       'label': label,

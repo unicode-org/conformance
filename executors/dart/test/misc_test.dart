@@ -71,9 +71,9 @@ void main() {
       's1': 'A',
       's2': 'a',
     };
-    final caseFirstOutput =
-        jsonDecode(testCollation(jsonEncode(caseFirstInput)))
-            as Map<String, dynamic>;
+    final caseFirstOutput = jsonDecode(
+      testCollation(jsonEncode(caseFirstInput)),
+    ) as Map<String, dynamic>;
     expect(caseFirstOutput['result'], true);
 
     final numericOffInput = {
@@ -84,9 +84,9 @@ void main() {
       's1': '10',
       's2': '2',
     };
-    final numericOffOutput =
-        jsonDecode(testCollation(jsonEncode(numericOffInput)))
-            as Map<String, dynamic>;
+    final numericOffOutput = jsonDecode(
+      testCollation(jsonEncode(numericOffInput)),
+    ) as Map<String, dynamic>;
     expect(numericOffOutput['result'], true);
 
     final numericOnInput = {
@@ -97,9 +97,9 @@ void main() {
       's1': '2',
       's2': '10',
     };
-    final numericOnOutput =
-        jsonDecode(testCollation(jsonEncode(numericOnInput)))
-            as Map<String, dynamic>;
+    final numericOnOutput = jsonDecode(
+      testCollation(jsonEncode(numericOnInput)),
+    ) as Map<String, dynamic>;
     expect(numericOnOutput['result'], true);
   });
 
