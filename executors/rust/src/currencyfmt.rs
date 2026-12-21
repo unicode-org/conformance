@@ -16,13 +16,15 @@ use serde_json::{json, Value};
 use super::compat::Locale;
 
 #[derive(Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct CurrencyFormatOptions {
+    style: Option<String>,
     currency: Option<String>,
     currency_display: Option<String>,
     currency_sign: Option<String>,
     notation: Option<String>,
     compact_display: Option<String>,
+    rounding_mode: Option<String>,
 }
 
 fn error(label: &str, error_type: &str, message: String, json_obj: &Value) -> Value {
@@ -75,6 +77,17 @@ pub fn run_currency_fmt_test(json_obj: &Value) -> Result<Value, String> {
         Ok(value) => value,
         Err(e) => return Ok(error(label, "bad input", e.to_string(), json_obj)),
     };
+
+    if !matches!(options.style.as_deref(), None | Some("currency")) {
+        return Ok(unsupported(label, "style", json_obj));
+    }
+
+    // CurrencyFormatter has no rounding-mode option and follows UTS #35's
+    // default half-even rounding (ICU4X 2.4 rounds half-expand instead, so
+    // tie rows surface as diffs rather than unsupported).
+    if !matches!(options.rounding_mode.as_deref(), None | Some("halfEven")) {
+        return Ok(unsupported(label, "roundingMode", json_obj));
+    }
 
     let accounting = match options.currency_sign.as_deref() {
         None | Some("standard") => false,

@@ -94,6 +94,11 @@
                "description": "length of the compact format",
                "enum": ["short", "long"],
                "default": "short"
+             },
+             "roundingMode": {
+               "type": "string",
+               "description": "how to round formatted numbers",
+               "enum": ["ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven"]
              }
            },
            "required": [

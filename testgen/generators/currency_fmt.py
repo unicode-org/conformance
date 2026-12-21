@@ -9,6 +9,9 @@ of those files is expected in <icu_version>/currency. Each data line is:
 
 Each line becomes one test. The CLDR dimensions are given both as ECMA-402
 style options and as an ICU number skeleton, like the number_fmt tests.
+
+The CLDR generator formats with ICU's default half-even rounding, so the
+tests emit roundingMode "halfEven" for both standard and compact formats.
 """
 import glob
 import logging
@@ -116,7 +119,7 @@ class CurrencyFmtGenerator(DataGenerator):
     def read_tsv(self, path):
         # Returns one dictionary per data line. The expected value can start
         # or end with a space or a no-break space, so nothing is stripped.
-        with open(path, encoding="utf-8", newline="") as tsv_file:
+        with open(path, encoding="utf-8") as tsv_file:
             lines = tsv_file.read().split("\n")
 
         rows = []
@@ -152,6 +155,7 @@ class CurrencyFmtGenerator(DataGenerator):
             "currency": row["currency"],
             "currencyDisplay": display,
             "currencySign": sign,
+            "roundingMode": "halfEven",
         }
         options.update(length_options)
 
