@@ -27,6 +27,7 @@ mod executors;
 pub type ExecutorFn = fn(&Value) -> Result<Value, String>;
 
 pub struct ExecutorFns {
+    pub run_cldr_decimal_fmt_test: ExecutorFn,
     pub run_collation_test: ExecutorFn,
     pub run_currency_fmt_test: ExecutorFn,
     pub run_datetimeformat_test: ExecutorFn,
@@ -41,6 +42,36 @@ pub struct ExecutorFns {
 
 pub fn main() -> io::Result<()> {
     let executor_fns = ExecutorFns {
+        #[cfg(not(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2",
+            ver = "2.3"
+        )))]
+        run_cldr_decimal_fmt_test: executors::cldrdecimalfmt::run_cldr_decimal_fmt_test,
+        #[cfg(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2",
+            ver = "2.3"
+        ))]
+        run_cldr_decimal_fmt_test: |json_obj| {
+            Ok(json!({
+                "label": json_obj["label"],
+                "unsupported": "cldr_decimal_fmt is run from ICU4X 2.4",
+                "error_type": "unsupported",
+            }))
+        },
         run_collation_test: executors::collator::run_collation_test,
         #[cfg(not(any(
             ver = "1.3",
@@ -144,7 +175,9 @@ pub fn run_all_tests(fns: ExecutorFns) -> io::Result<()> {
             let label: &str = json_info["label"].as_str().unwrap();
 
             // TODO!!! : supported_test_map to call the functions.
-            let json_result = if test_type == "collation" {
+            let json_result = if test_type == "cldr_decimal_fmt" {
+                (fns.run_cldr_decimal_fmt_test)(&json_info)
+            } else if test_type == "collation" {
                 (fns.run_collation_test)(&json_info)
             } else if test_type == "currency_fmt" {
                 (fns.run_currency_fmt_test)(&json_info)

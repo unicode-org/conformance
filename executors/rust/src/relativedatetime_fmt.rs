@@ -192,14 +192,18 @@ pub fn run_relativedatetimeformat_test(json_obj: &Value) -> Result<Value, String
         style = option_struct.style.as_ref().unwrap();
     }
 
-    // Get numeric option. It is an `Option` from ICU4X 2.4, so use `into()`.
+    // Get numeric option. It is an `Option` from ICU4X 2.4, so `into()` is
+    // needed there. Before 2.4 the conversion is to the same type.
     let mut options = RelativeTimeFormatterOptions::default();
-    if option_struct.numeric.as_deref() == Some("auto") {
-        options.numeric = Numeric::Auto.into();
+    let numeric = if option_struct.numeric.as_deref() == Some("auto") {
+        Numeric::Auto
     } else {
         // The default
-        options.numeric = Numeric::Always.into();
-    }
+        Numeric::Always
+    };
+    #[allow(clippy::useless_conversion)]
+    let numeric = numeric.into();
+    options.numeric = numeric;
 
     // Use unit & style to select the correct constructor.
     let relative_time_formatter =
