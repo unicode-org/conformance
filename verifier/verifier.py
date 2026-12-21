@@ -202,7 +202,6 @@ class Verifier:
 
                     # Test report for verification
                     new_report = TestReport(report_path, report_html_path)
-                    new_report.verifier_obj = self
                     new_report.set_title(executor, result_version, test_type)
 
                     # The verify plan for this
@@ -214,7 +213,6 @@ class Verifier:
                         result_version
                     )
                     # Values needed by the plan
-                    new_verify_plan.verifier_obj = self
                     new_verify_plan.set_test_type(test_type)
                     new_verify_plan.set_exec(executor)
                     new_verify_plan.set_report(new_report)
@@ -230,7 +228,7 @@ class Verifier:
     # Verify plans in parallel
     def parallel_verify_data_results(self):
         if not self.options.run_serial:
-            num_processors = mp.cpu_count()
+            num_processors = min(2, mp.cpu_count())
             verify_plans = self.verify_plans
             logger.info('JSON validation: %s processors for %s plans',
                              num_processors, len(verify_plans))
@@ -238,7 +236,7 @@ class Verifier:
             processor_pool = mp.Pool(num_processors)
             with processor_pool as p:
                 try:
-                    result = p.map(self.verify_one_plan, verify_plans)
+                    result = p.map(self.verify_one_plan, verify_plans, chunksize=1)
                 except BaseException as err:
                     logging.error('%s: Problem with verify_data for %s',
                                   err, verify_plans)
@@ -249,7 +247,8 @@ class Verifier:
                 self.verify_one_plan(vplan)
 
     # For one VerifyPlan, get data and run verification
-    def verify_one_plan(self, vplan):
+    @staticmethod
+    def verify_one_plan(vplan):
         result = {}
 
         # Read data
