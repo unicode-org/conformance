@@ -80,9 +80,9 @@ Conceptually, there are four main functional units of the DDT implementation:
 ```mermaid
 flowchart TD
     accTitle: Conceptual model of Data Driven Testing
-    accDescr: Data generation creates test data and expected results from Unicode specifications, CLDR data, and ICU test data. Test execution sends the test data to the platform executors and saves the test output. Verification compares the test output with the expected results and creates the test reports. Schema checking validates the test data, the expected results, and the test output.
+    accDescr: Data generation creates test data and expected results from CLDR data, ICU test data, and NodeJS output. Test execution sends the test data to the platform executors and saves the test output. Verification compares the test output with the expected results and creates the test reports. Schema checking validates the test data and the test output.
 
-    SOURCES[/"Unicode<br>specifications,<br>CLDR data,<br>ICU test data"/]
+    SOURCES[/"CLDR data,<br>ICU test data,<br>NodeJS output"/]
     GENERATION(["Data generation"]):::unit
     TEST_DATA["Test data<br>(JSON)"]
     EXPECTED["Expected results<br>(JSON)"]
@@ -101,9 +101,9 @@ flowchart TD
     EXECUTION --> OUTPUT
     OUTPUT --> VERIFICATION
     EXPECTED --> VERIFICATION
+    TEST_DATA --> VERIFICATION
     VERIFICATION --> REPORTS
     TEST_DATA -.- SCHEMA_CHECK
-    EXPECTED -.- SCHEMA_CHECK
     SCHEMA_CHECK -.- OUTPUT
 
     classDef unit fill:#1967d2,stroke:#8ab4f8,color:#ffffff
