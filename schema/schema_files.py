@@ -1,6 +1,8 @@
 # Points to file names for each supported JSON files.
 
-ALL_TEST_TYPES = ['collation',
+ALL_TEST_TYPES = ['cldr_decimal_fmt',
+                  'collation',
+                  'currency_fmt',
                   'datetime_fmt',
                   'lang_names',
                   'likely_subtags',
@@ -13,7 +15,9 @@ ALL_TEST_TYPES = ['collation',
                   ]
 
 TEST_FILE_TO_TEST_TYPE_MAP = {
+    'cldr_decimal_fmt_test': 'cldr_decimal_fmt',
     'collation_test': 'collation',
+    'currency_fmt_test': 'currency_fmt',
     'datetime_fmt_test_file': 'datetime_fmt',
     'datetime_fmt_test': 'datetime_fmt',
     'lang_names_test_file': 'lang_names',
@@ -31,6 +35,21 @@ TEST_FILE_TO_TEST_TYPE_MAP = {
 }
 
 SCHEMA_FILE_MAP = {
+    "cldr_decimal_fmt": {
+        "test_data": {
+            "schema_file": "cldr_decimal_fmt/test_schema.json",
+            'prod_file': 'cldr_decimal_fmt_test.json'
+        },
+        "verify_data": {
+            "schema_file": "cldr_decimal_fmt/verify_schema.json",
+            'prod_file': 'cldr_decimal_fmt_verify.json'
+        },
+        "result_data": {
+            "schema_file": "cldr_decimal_fmt/result_schema.json",
+            "prod_file": 'cldr_decimal_fmt_test.json'
+        }
+    },
+
     "collation": {
         "test_data": {
             "schema_file": "collation/test_schema.json",
@@ -46,6 +65,21 @@ SCHEMA_FILE_MAP = {
             # For checking test outputs.
             "schema_file": "collation/result_schema.json",
             "prod_file": "collation_test.json"
+        }
+    },
+
+    "currency_fmt": {
+        "test_data": {
+            "schema_file": "currency_fmt/test_schema.json",
+            'prod_file': 'currency_fmt_test.json'
+        },
+        "verify_data": {
+            "schema_file": "currency_fmt/verify_schema.json",
+            'prod_file': 'currency_fmt_verify.json'
+        },
+        "result_data": {
+            "schema_file": "currency_fmt/result_schema.json",
+            "prod_file": 'currency_fmt_test.json'
         }
     },
 

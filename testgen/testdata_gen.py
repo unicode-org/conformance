@@ -6,7 +6,9 @@ import multiprocessing as mp
 import re
 
 from test_type import TestType, test_types
+from generators.cldr_decimal_fmt import CldrDecimalFmtGenerator
 from generators.collation import CollationGenerator
+from generators.currency_fmt import CurrencyFmtGenerator
 from generators.datetime_fmt import DateTimeFmtGenerator
 from generators.localeDisplayNames import LocaleNamesGenerator
 from generators.likely_subtags import LikelySubtagsGenerator
@@ -64,9 +66,17 @@ def generate_versioned_data(version_info):
     if len(args.test_types) < len(TestType):
         logger.info("(Only generating %s)", ", ".join(args.test_types))
 
+    if TestType.CLDR_DECIMAL_FMT in args.test_types:
+        generator = CldrDecimalFmtGenerator(icu_version, args.run_limit)
+        generator.process_test_data()
+
     if TestType.COLLATION in args.test_types:
         # This is slow
         generator = CollationGenerator(icu_version, args.run_limit)
+        generator.process_test_data()
+
+    if TestType.CURRENCY_FMT in args.test_types:
+        generator = CurrencyFmtGenerator(icu_version, args.run_limit)
         generator.process_test_data()
 
     ## DISABLED FOR NOW. Use new .js generator with Node version

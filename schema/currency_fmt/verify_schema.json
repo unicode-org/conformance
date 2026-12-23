@@ -1,0 +1,39 @@
+{"$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/unicode/conformance/currency_fmt_verify_schema.json",
+ "title": "ICU Currency format verify data description",
+ "description": "This documents the format of currency format verify data",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+   "test_type": {
+     "description": "The name of the test",
+     "const": "currency_fmt"
+   },
+   "Test scenario": {
+     "type": "string",
+     "description": "Obsolete tag to be removed and replaced with test_type"
+   },
+   "verifications": {
+     "type": "array",
+     "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+         "label": {
+           "description": "A numeric ID, unique for the set of tests",
+           "type": "string"
+         },
+         "verify": {
+           "description": "The expected value for the test result",
+           "type": "string"
+         }
+       },
+       "required": [
+         "label",
+         "verify"
+       ]
+     }
+   }
+ },
+ "required": ["test_type", "verifications"]
+}

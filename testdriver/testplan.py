@@ -88,7 +88,7 @@ class TestPlan:
         # Check for option to set version of executor
 
         # If icu_version is "latest" or not set, get the highest numbered
-        # version of the test data
+        # version of the test data containing this suite's test file
         input_root = os.path.join(self.options.file_base,
                                   self.options.input_path)
         icu_test_dirs = glob.glob('icu*', root_dir=input_root)
@@ -96,9 +96,13 @@ class TestPlan:
             raise Exception('No ICU test data found in directory %s' % input_root)
 
         if self.icu_version not in icu_test_dirs:
+            matching_dirs = [
+                d for d in icu_test_dirs
+                if os.path.isfile(os.path.join(input_root, d, self.testData.testDataFilename))
+            ]
             # Test data versions are given as "icu" + primary number, e.g., "73"
             # TODO: Consider sorting with possible dotted versions, e.g., 73.1.3
-            newest_version = sorted(icu_test_dirs, reverse=True)[0]
+            newest_version = sorted(matching_dirs or icu_test_dirs, reverse=True)[0]
             logging.warning('** Replacing proposed icu version of %s with version %s',
                                 self.icu_version, newest_version)
             self.icu_version = newest_version

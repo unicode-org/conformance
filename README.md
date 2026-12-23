@@ -77,7 +77,40 @@ Each part of Data Driven Testing is designed to handle a specific ICU version.
 
 Conceptually, there are four main functional units of the DDT implementation:
 
-![Conceptual model of Data Driven Testing](./ddt_concept_model.png)
+```mermaid
+flowchart TD
+    accTitle: Conceptual model of Data Driven Testing
+    accDescr: Data generation creates test data and expected results from CLDR data, ICU test data, and NodeJS output. Test execution sends the test data to the platform executors and saves the test output. Verification compares the test output with the expected results and creates the test reports. Schema checking validates the test data and the test output.
+
+    SOURCES[/"CLDR data,<br>ICU test data,<br>NodeJS output"/]
+    GENERATION(["Data generation"]):::unit
+    TEST_DATA["Test data<br>(JSON)"]
+    EXPECTED["Expected results<br>(JSON)"]
+    EXECUTION(["Test execution<br>(test driver)"]):::unit
+    SCHEMA_CHECK(["Checking data<br>using schemas"]):::unit
+    EXECUTORS[["Executors:<br>ICU4C, ICU4J,<br>ICU4X, NodeJS,<br>Dart"]]
+    OUTPUT["Test output<br>(JSON)"]
+    VERIFICATION(["Verification"]):::unit
+    REPORTS["Test reports<br>and summary<br>dashboard"]
+
+    SOURCES --> GENERATION
+    GENERATION --> TEST_DATA
+    GENERATION --> EXPECTED
+    TEST_DATA --> EXECUTION
+    EXECUTION <-->|"tests and results"| EXECUTORS
+    EXECUTION --> OUTPUT
+    OUTPUT --> VERIFICATION
+    EXPECTED --> VERIFICATION
+    TEST_DATA --> VERIFICATION
+    VERIFICATION --> REPORTS
+    TEST_DATA -.- SCHEMA_CHECK
+    SCHEMA_CHECK -.- OUTPUT
+
+    classDef unit fill:#1967d2,stroke:#8ab4f8,color:#ffffff
+```
+
+The rounded blue nodes are the four functional units. Dotted lines connect
+schema checking to the JSON files that it validates.
 
 # How to use Conformance Testing on your computer
 

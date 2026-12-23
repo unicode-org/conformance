@@ -110,7 +110,9 @@ cldr_icu_map = {
 
 # TODO: Can this be added to a configuration file?
 class testType(Enum):
+  cldr_decimal_fmt = 'cldr_decimal_fmt'
   collation = 'collation'
+  currency_fmt = 'currency_fmt'
   decimal_fmt = 'decimal_fmt'
   datetime_fmt = 'datetime_fmt'
   display_names = 'display_names'
@@ -142,6 +144,18 @@ testDatasets[testName] = DataSet(testType.collation.value,
                                  'collation_test.json',
                                  'collation_verify.json',
                                  CLDRVersion.CLDR41, ICUVersion.ICU71)
+
+testName = 'cldr_decimal_fmt'
+testDatasets[testName] = DataSet(testType.cldr_decimal_fmt.value,
+                                 'cldr_decimal_fmt_test.json',
+                                 'cldr_decimal_fmt_verify.json',
+                                 CLDRVersion.CLDR49, ICUVersion.ICU79)
+
+testName = 'currency_fmt'
+testDatasets[testName] = DataSet(testType.currency_fmt.value,
+                                 'currency_fmt_test.json',
+                                 'currency_fmt_verify.json',
+                                 CLDRVersion.CLDR49, ICUVersion.ICU79)
 
 testName = 'decimal_fmt'
 testDatasets[testName] = DataSet(testType.decimal_fmt.value,
@@ -258,6 +272,7 @@ class RustVersion(Enum):
   Rust1_2_0 = "1.2.0"
   Rust2_1 = "2.1"
   Rust2_2 = "2.2"
+  Rust2_4 = "2.4"
 
 class CppVersion(Enum):
   Cpp = "1.0"
@@ -285,6 +300,7 @@ IcuVersionToExecutorMap = {
     'icu4x': {
         '71': ['1.61.0'],
         '78': ['2.1', '2.2'],
+        '79': ['2.4'],
     },
     'dart': {},
     'icu4c': {},
@@ -319,7 +335,8 @@ ICU4XVersionMap = {
     '1.0': '71.1',
     '1.61.0': '71.1',
     '2.1': '78.3',
-    '2.2': '78.3'
+    '2.2': '78.3',
+    '2.4': '79.1'
 }
 
 ICUVersionMap = {
@@ -432,6 +449,9 @@ allExecutors.addSystem(system, RustVersion.Rust2_1,
 allExecutors.addSystem(system, RustVersion.Rust2_2,
                        '../executors/rust/target/release/executor',
                        CLDRVersion.CLDR48, versionICU=ICUVersion.ICU78)
+allExecutors.addSystem(system, RustVersion.Rust2_4,
+                       '../executors/rust/target/release/executor',
+                       CLDRVersion.CLDR49, versionICU=ICUVersion.ICU79)
 
 system = ExecutorLang.CPP.value
 allExecutors.addSystem(
