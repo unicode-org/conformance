@@ -34,6 +34,8 @@ class PluralGenerator(DataGenerator):
             cldr_git_version = 'maint/maint-47'
         elif self.icu_version == "icu78":
             cldr_git_version = 'maint/maint-48'
+        elif self.icu_version == "icu79":
+            cldr_git_version = 'maint/maint-49'
 
         cardinal_source = 'https://github.com/unicode-org/cldr/blob/%s/common/supplemental/plurals.xml' % cldr_git_version
         ordinal_source = 'https://github.com/unicode-org/cldr/blob/%s/common/supplemental/ordinals.xml' % cldr_git_version
