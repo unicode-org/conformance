@@ -49,6 +49,30 @@
   },
   {
     "prereq": {
+      "name": "Get ICU4C 79.1",
+      "version": "79.1",
+      "command": "bash ../executors/cpp/set_icu4c_binary.sh ../gh-cache icu4c-79.1-Ubuntu24.04-x64.tgz icu4c-79.1-sources.tgz"
+    },
+    "run": {
+      "icu_version": "icu79",
+      "exec": "cpp",
+      "test_type": [
+        "collation",
+        "datetime_fmt",
+        "lang_names",
+        "likely_subtags",
+        "list_fmt",
+        "message_fmt2",
+        "number_fmt",
+        "plural_rules",
+        "rdt_fmt",
+        "segmenter"
+      ],
+      "per_execution": 10000
+    }
+  },
+  {
+    "prereq": {
       "name": "Get ICU4C 76",
       "version": "76.1",
       "command": "bash ../executors/cpp/set_icu4c_binary.sh ../gh-cache icu4c-76_1-Ubuntu22.04-x64.tgz icu4c-76_1-src.tgz"
