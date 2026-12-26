@@ -20,7 +20,7 @@ String testDateTimeFmt(String jsonEncoded) {
   // Parse Locale string
   Locale locale;
   try {
-    locale = Locale.parse(localeString.replaceAll('_', '-'));
+    locale = Locale.parse(localeString.replaceAll('_', '-')).canonicalized;
   } catch (e) {
     returnJson['error_type'] = 'unsupported';
     returnJson['unsupported'] = 'Invalid locale format: ${e.toString()}';

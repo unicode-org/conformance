@@ -6,6 +6,7 @@ import 'package:dart_executor/datetime_format.dart';
 import 'package:dart_executor/lang_names.dart';
 import 'package:dart_executor/likely_subtags.dart';
 import 'package:dart_executor/numberformat.dart';
+import 'package:dart_executor/plural_rules.dart';
 import 'package:intl4x/datetime_format.dart';
 import 'package:meta/meta.dart';
 import 'package:test/test.dart';
@@ -209,6 +210,25 @@ void main() {
       expect(decoded['error_type'], 'unsupported');
     },
   );
+
+  testWithFormatting('Check plural rules canonicalizes legacy locales', () {
+    for (final (locale, sample, expected) in [
+      ('tl', '1', 'one'),
+      ('mo', '16', 'few'),
+      ('iw', '2', 'two'),
+    ]) {
+      final inputLine = {
+        'label': 'plural_$locale',
+        'locale': locale,
+        'type': 'cardinal',
+        'sample': sample,
+      };
+      final decoded = jsonDecode(
+        testPluralRules(jsonEncode(inputLine)),
+      ) as Map<String, dynamic>;
+      expect(decoded['result'], expected, reason: 'locale=$locale');
+    }
+  });
 
   testWithFormatting('decimal format compact', () {
     final input = {

@@ -187,7 +187,7 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
   Locale locale;
   try {
     if (testLocale != null) {
-      locale = Locale.parse(testLocale);
+      locale = Locale.parse(testLocale).canonicalized;
     } else {
       locale = Locale.parse('und');
     }

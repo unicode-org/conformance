@@ -39,7 +39,7 @@ String testCollation(String jsonEncoded) {
 
   final Locale locale;
   try {
-    locale = Locale.parse(localeString);
+    locale = Locale.parse(localeString).canonicalized;
   } catch (error) {
     outputLine['error_type'] = 'unsupported';
     outputLine['unsupported'] = 'unsupported_locale';

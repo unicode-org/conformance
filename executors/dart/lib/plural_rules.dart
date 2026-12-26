@@ -22,7 +22,7 @@ String testPluralRules(String jsonEncoded) {
   // Locale parsing
   final Locale locale;
   try {
-    locale = Locale.parse(localeString);
+    locale = Locale.parse(localeString).canonicalized;
   } catch (e) {
     returnJson.addAll({
       'error': 'unsupported',

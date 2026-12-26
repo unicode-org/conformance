@@ -15,7 +15,7 @@ String testLangNames(String jsonEncoded) {
   final Locale locale;
   try {
     if (json['locale_label'] case final String localeJson?) {
-      locale = Locale.parse(localeJson.replaceAll('_', '-'));
+      locale = Locale.parse(localeJson.replaceAll('_', '-')).canonicalized;
     } else {
       locale = Locale.parse('en');
     }

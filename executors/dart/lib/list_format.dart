@@ -17,7 +17,7 @@ String testListFmt(String jsonEncoded) {
   final String? localeString = json['locale'];
   if (localeString != null) {
     try {
-      locale = Locale.parse(localeString);
+      locale = Locale.parse(localeString).canonicalized;
     } catch (e) {
       returnJson.addAll({
         'error': 'CONSTRUCTOR: Invalid locale format',
