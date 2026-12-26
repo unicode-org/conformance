@@ -230,6 +230,29 @@ void main() {
     }
   });
 
+  testWithFormatting(
+    'Check plural rules marks non-Modern native locales unsupported',
+    () {
+      for (final locale in ['kw', 'gv', 'sgs', 'ars']) {
+        final inputLine = {
+          'label': 'plural_unsupported_$locale',
+          'locale': locale,
+          'type': 'cardinal',
+          'sample': '11',
+        };
+        final decoded = jsonDecode(
+          testPluralRules(jsonEncode(inputLine)),
+        ) as Map<String, dynamic>;
+        expect(
+          decoded['unsupported'],
+          'unsupported_locale',
+          reason: 'locale=$locale',
+        );
+      }
+    },
+    testOn: 'vm',
+  );
+
   testWithFormatting('decimal format compact', () {
     final input = {
       'label': '0730',
