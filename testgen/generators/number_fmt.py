@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import glob
 import os
 import json
 import logging
@@ -14,6 +15,66 @@ NUMBERS_TO_TEST = ["0", "91827.3645", "-0.22222"]
 # Which locales are selected for this testing.
 # This selects es-MX, zh-TW, bn-BD
 NUMBERFORMAT_LOCALE_INDICES = [3, 7, 11]
+
+# CLDR decimal TSV definitions (common/testData/decimal)
+CLDR_DECIMAL_COLUMNS = ["locale", "number_format", "format_length", "input", "expected"]
+CLDR_DECIMAL_DEFAULT_ROUNDING = {"maximumFractionDigits": 6, "roundingMode": "halfEven"}
+CLDR_DECIMAL_DEFAULT_ROUNDING_STEMS = [".######", "rounding-mode-half-even"]
+CLDR_DECIMAL_FORMATS = {
+    ("decimal", ""): (dict(CLDR_DECIMAL_DEFAULT_ROUNDING), CLDR_DECIMAL_DEFAULT_ROUNDING_STEMS),
+    ("decimal", "short"): (
+        {
+            "notation": "compact",
+            "compactDisplay": "short",
+            "roundingMode": "halfEven",
+        },
+        ["compact-short"],
+    ),
+    ("decimal", "long"): (
+        {
+            "notation": "compact",
+            "compactDisplay": "long",
+            "roundingMode": "halfEven",
+        },
+        ["compact-long"],
+    ),
+    # ICU multiplies by 100 (scale/100), as ECMA-402 does for style percent.
+    ("percent", ""): (
+        dict({"style": "percent"}, **CLDR_DECIMAL_DEFAULT_ROUNDING),
+        ["percent", "scale/100"] + CLDR_DECIMAL_DEFAULT_ROUNDING_STEMS,
+    ),
+    ("scientific", ""): (
+        dict({"notation": "scientific"}, **CLDR_DECIMAL_DEFAULT_ROUNDING),
+        ["scientific"] + CLDR_DECIMAL_DEFAULT_ROUNDING_STEMS,
+    ),
+}
+
+# CLDR currency TSV definitions (common/testData/currency)
+CLDR_CURRENCY_COLUMNS = [
+    "locale",
+    "currency",
+    "currency_format_length",
+    "currency_format_type",
+    "currency_display",
+    "input",
+    "expected",
+]
+# "noCurrency" is not an ECMA-402 value; it is UnitWidth.HIDDEN in ICU.
+CLDR_CURRENCY_DISPLAY = {
+    "symbol": ("symbol", "unit-width-short"),
+    "symbolNarrow": ("narrowSymbol", "unit-width-narrow"),
+    "code": ("code", "unit-width-iso-code"),
+    "name": ("name", "unit-width-full-name"),
+    "noCurrency": ("noCurrency", "unit-width-hidden"),
+}
+CLDR_CURRENCY_FORMAT_TYPE = {
+    "standard": ("standard", None),
+    "accounting": ("accounting", "sign-accounting"),
+}
+CLDR_CURRENCY_FORMAT_LENGTH = {
+    "": ({}, None),
+    "short": ({"notation": "compact", "compactDisplay": "short"}, "compact-short"),
+}
 
 
 class NumberFmtGenerator(DataGenerator):
@@ -38,6 +99,19 @@ class NumberFmtGenerator(DataGenerator):
 
             test_list = num_testdata_object_list + dcml_testdata_object_list
             verify_list = num_verify_object_list + dcml_verify_object_list
+
+            cldr_dcml_tests, cldr_dcml_verify, count = (
+                self.generateCldrDecimalTestDataObjects(count)
+            )
+            test_list += cldr_dcml_tests
+            verify_list += cldr_dcml_verify
+
+            cldr_curr_tests, cldr_curr_verify, count = (
+                self.generateCldrCurrencyTestDataObjects(count)
+            )
+            test_list += cldr_curr_tests
+            verify_list += cldr_curr_verify
+
             json_test, json_verify = self.insertNumberFmtDescr(test_list, verify_list)
 
             json_test["tests"] = self.sample_tests(json_test["tests"])
@@ -501,6 +575,127 @@ class NumberFmtGenerator(DataGenerator):
             resolved["currencyDisplay"] = "name"
             resolved["unitDisplay"] = "long"
         return resolved
+
+    def _readCldrTsv(self, path, columns):
+        # Returns one dictionary per data line. The expected value can start
+        # or end with a space or a no-break space, so nothing is stripped.
+        with open(path, encoding="utf-8") as tsv_file:
+            lines = tsv_file.read().split("\n")
+
+        header = dict(zip(columns, columns))
+        rows = []
+        for line_number, line in enumerate(lines, start=1):
+            if not line or line.startswith("#"):
+                continue
+            values = line.split("\t")
+            if len(values) != len(columns):
+                logging.error(
+                    "%s:%d: expected %d columns, found %d",
+                    path,
+                    line_number,
+                    len(columns),
+                    len(values),
+                )
+                continue
+            row = dict(zip(columns, values))
+            if row == header:
+                continue
+            rows.append(row)
+        return rows
+
+    def generateCldrDecimalTestDataObjects(self, count=0):
+        source_path = os.path.join(self.icu_version, "decimal")
+        source_files = sorted(glob.glob(os.path.join(source_path, "*.tsv")))
+        if not source_files:
+            return [], [], count
+
+        rows = []
+        for source_file in source_files:
+            rows.extend(self._readCldrTsv(source_file, CLDR_DECIMAL_COLUMNS))
+
+        max_digits = self.computeMaxDigitsForCount(count + len(rows))
+        test_list = []
+        verify_list = []
+        for row in rows:
+            key = (row["number_format"], row["format_length"])
+            if key not in CLDR_DECIMAL_FORMATS:
+                logging.warning("Unknown decimal dimension values %s in %s", key, row)
+                continue
+            options, stems = CLDR_DECIMAL_FORMATS[key]
+            label = str(count).rjust(max_digits, "0")
+            test_list.append(
+                {
+                    "label": label,
+                    "locale": row["locale"].replace("_", "-"),
+                    "skeleton": " ".join(stems),
+                    "input": row["input"],
+                    "options": dict(options),
+                }
+            )
+            verify_list.append({"label": label, "verify": row["expected"]})
+            count += 1
+
+        logging.debug(
+            "  generateCldrDecimalTestDataObjects gives %d tests from %d files",
+            len(test_list),
+            len(source_files),
+        )
+        return test_list, verify_list, count
+
+    def generateCldrCurrencyTestDataObjects(self, count=0):
+        source_path = os.path.join(self.icu_version, "currency")
+        source_files = sorted(glob.glob(os.path.join(source_path, "*.tsv")))
+        if not source_files:
+            return [], [], count
+
+        rows = []
+        for source_file in source_files:
+            rows.extend(self._readCldrTsv(source_file, CLDR_CURRENCY_COLUMNS))
+
+        max_digits = self.computeMaxDigitsForCount(count + len(rows))
+        test_list = []
+        verify_list = []
+        for row in rows:
+            try:
+                display, display_stem = CLDR_CURRENCY_DISPLAY[row["currency_display"]]
+                sign, sign_stem = CLDR_CURRENCY_FORMAT_TYPE[row["currency_format_type"]]
+                length_options, length_stem = CLDR_CURRENCY_FORMAT_LENGTH[
+                    row["currency_format_length"]
+                ]
+            except KeyError as error:
+                logging.warning("Unknown currency dimension value %s in %s", error, row)
+                continue
+
+            options = {
+                "style": "currency",
+                "currency": row["currency"],
+                "currencyDisplay": display,
+                "currencySign": sign,
+                "roundingMode": "halfEven",
+            }
+            options.update(length_options)
+            stems = ["currency/" + row["currency"], display_stem, sign_stem, length_stem]
+            skeleton = " ".join(stem for stem in stems if stem)
+
+            label = str(count).rjust(max_digits, "0")
+            test_list.append(
+                {
+                    "label": label,
+                    "locale": row["locale"].replace("_", "-"),
+                    "skeleton": skeleton,
+                    "input": row["input"],
+                    "options": options,
+                }
+            )
+            verify_list.append({"label": label, "verify": row["expected"]})
+            count += 1
+
+        logging.debug(
+            "  generateCldrCurrencyTestDataObjects gives %d tests from %d files",
+            len(test_list),
+            len(source_files),
+        )
+        return test_list, verify_list, count
 
     def insertNumberFmtDescr(self, tests_obj, verify_obj):
         # returns JSON data for tests and verification

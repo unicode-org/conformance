@@ -110,9 +110,7 @@ cldr_icu_map = {
 
 # TODO: Can this be added to a configuration file?
 class testType(Enum):
-  cldr_decimal_fmt = 'cldr_decimal_fmt'
   collation = 'collation'
-  currency_fmt = 'currency_fmt'
   decimal_fmt = 'decimal_fmt'
   datetime_fmt = 'datetime_fmt'
   display_names = 'display_names'
@@ -144,18 +142,6 @@ testDatasets[testName] = DataSet(testType.collation.value,
                                  'collation_test.json',
                                  'collation_verify.json',
                                  CLDRVersion.CLDR41, ICUVersion.ICU71)
-
-testName = 'cldr_decimal_fmt'
-testDatasets[testName] = DataSet(testType.cldr_decimal_fmt.value,
-                                 'cldr_decimal_fmt_test.json',
-                                 'cldr_decimal_fmt_verify.json',
-                                 CLDRVersion.CLDR49, ICUVersion.ICU79)
-
-testName = 'currency_fmt'
-testDatasets[testName] = DataSet(testType.currency_fmt.value,
-                                 'currency_fmt_test.json',
-                                 'currency_fmt_verify.json',
-                                 CLDRVersion.CLDR49, ICUVersion.ICU79)
 
 testName = 'decimal_fmt'
 testDatasets[testName] = DataSet(testType.decimal_fmt.value,

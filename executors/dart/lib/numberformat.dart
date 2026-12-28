@@ -37,6 +37,7 @@ final _patternsToOptions = <String, NumberFormatOptions>{
 const _unsupportedSkeletonTerms = [
   'scientific/+ee/sign-always',
   'decimal-always',
+  'unit-width-hidden',
 ];
 
 String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
@@ -91,21 +92,23 @@ String testDecimalFormatWrapped(String encoded, [bool loggingEnabled = false]) {
   // Default maximumFractionDigits and rounding modes are set in test generation
 
   // Check each option for implementation.
-  // Handle percent - input value is the basis of the actual percent
-  // expected, e.g., input='0.25' should be interpreted '0.25%'
-  if (options.style is PercentStyle) {
+  // Handle scale in the skeleton and legacy percent scaling.
+  // When style is PercentStyle with skeleton 'scale/100', ECMA-402 already
+  // multiplies by 100, so leave input untouched.
+  final skeletonTerms = skeleton?.split(' ') ?? [];
+  final hasScale100 = skeletonTerms.contains('scale/100');
+  final isScaledPercent = options.style is PercentStyle && hasScale100;
+  if (options.style is PercentStyle && !hasScale100) {
     input = input / 100.0;
   }
 
-  // Handle scale in the skeleton
-  final skeletonTerms = skeleton?.split(' ') ?? [];
   if (skeleton != null) {
     if (loggingEnabled) {
       print('# SKEL: $skeletonTerms');
     }
-    final scaleRegex = RegExp(r'scale/(\d+\.\d*)');
+    final scaleRegex = RegExp(r'scale/(\d+(?:\.\d*)?)');
     final matchScale = scaleRegex.firstMatch(skeleton);
-    if (matchScale != null) {
+    if (matchScale != null && !isScaledPercent) {
       // Get the value and use it
       final scaleValue = double.parse(matchScale.group(1)!);
       input = input * scaleValue;
@@ -213,11 +216,19 @@ NumberFormatOptions _fromJson(Map<String, dynamic> options) {
       .firstOrNull;
 
   final currency = options['currency'];
-  final currencyDisplay = CurrencyDisplay.values
-      .where((element) => element.name == options['currencyDisplay'])
-      .firstOrNull;
+  final currencyDisplayName = options['currencyDisplay'];
+  CurrencyDisplay? currencyDisplay;
+  if (currencyDisplayName != null) {
+    currencyDisplay = CurrencyDisplay.values
+        .where((element) => element.name == currencyDisplayName)
+        .firstOrNull;
+    if (currencyDisplay == null) {
+      throw ArgumentError('Unknown currencyDisplay $currencyDisplayName');
+    }
+  }
   final style = [
     DecimalStyle(),
+    PercentStyle(),
     if (currency != null)
       CurrencyStyle(
         currency: currency,

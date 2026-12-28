@@ -221,10 +221,6 @@ pub fn run_relativedatetimeformat_test(json_obj: &Value) -> Result<Value, String
         }
     };
 
-    // The unreleased ICU4X takes the count by reference.
-    #[cfg(ver = "main")]
-    let formatted_result = formatter.format(&count);
-    #[cfg(not(ver = "main"))]
     let formatted_result = formatter.format(count.clone());
     let result_string = formatted_result.to_string();
     Ok(json!({
