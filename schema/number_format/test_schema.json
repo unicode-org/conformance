@@ -106,8 +106,14 @@
              "currencyDisplay": {
                "type": "string",
                "description": "detail on how to show the requested currency",
-               "enum": ["symbol", "narrowSymbol", "code", "name"],
+               "enum": ["symbol", "narrowSymbol", "code", "name", "noCurrency"],
                "default": "symbol"
+             },
+             "currencySign": {
+               "type": "string",
+               "description": "whether to use standard or accounting currency formatting",
+               "enum": ["standard", "accounting"],
+               "default": "standard"
              },
              "minimumFractionDigits": {
                "type": "integer",

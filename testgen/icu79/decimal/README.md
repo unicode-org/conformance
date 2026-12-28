@@ -6,5 +6,4 @@ taken from the `release-49` tag (commit
 `main` as of 2026-12-11. The expected values in these files come from ICU4J
 79.1 (CLDR-19820, https://github.com/unicode-org/cldr/pull/6173).
 
-`testgen/generators/cldr_decimal_fmt.py` turns them into the
-`cldr_decimal_fmt` tests.
+`testgen/generators/number_fmt.py` includes them in the `number_fmt` tests.

@@ -9,12 +9,11 @@ pub fn main() {
         if package.name == "icu" {
             print_icu4x_version::print(&package);
         } else if package.name == "icu_calendar_data" {
-            // ICU4X 2.4 and later have no ICU export data source.
             println!(
                 "cargo:rustc-env=CONFORMANCE_ICU_VERSION={}",
                 &package.metadata["sources"]["icuexport"]["tagged"]
                     .as_str()
-                    .unwrap_or("none")
+                    .unwrap()
             );
             println!(
                 "cargo:rustc-env=CONFORMANCE_CLDR_VERSION={}",

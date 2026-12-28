@@ -49,6 +49,34 @@ use icu::experimental::compactdecimal::CompactDecimalFormatter;
 )))]
 use icu::decimal::CompactDecimalFormatter;
 
+#[cfg(not(any(
+    ver = "1.3",
+    ver = "1.4",
+    ver = "1.5",
+    ver = "2.0-beta1",
+    ver = "2.0-beta2",
+    ver = "2.0",
+    ver = "2.1",
+    ver = "2.2"
+)))]
+use icu::experimental::dimension::currency::{
+    formatter::{CurrencyFormatter, CurrencyFormatterPreferences},
+    options::{CurrencyFormatterOptions, CurrencyUsage},
+    CurrencyType,
+};
+
+#[cfg(not(any(
+    ver = "1.3",
+    ver = "1.4",
+    ver = "1.5",
+    ver = "2.0-beta1",
+    ver = "2.0-beta2",
+    ver = "2.0",
+    ver = "2.1",
+    ver = "2.2"
+)))]
+use icu::experimental::dimension::percent::formatter::PercentFormatter;
+
 // Support options - update when ICU4X adds support
 static _SUPPORTED_OPTIONS: [&str; 6] = [
     "compactDisplay",
@@ -63,6 +91,7 @@ static _SUPPORTED_OPTIONS: [&str; 6] = [
 #[serde(rename_all = "camelCase")]
 struct NumberFormatOptions {
     compact_display: Option<String>,
+    currency: Option<String>,
     currency_display: Option<String>,
     currency_sign: Option<String>,
     maximum_fraction_digits: Option<u8>,
@@ -143,8 +172,31 @@ pub fn run_numberformat_test(json_obj: &Value) -> Result<Value, String> {
 
     // UNSUPPORTED THINGS.
     // This will change with new additions to ICU4X.
-    if style == "unit"
-        || style == "currency"
+    #[cfg(any(
+        ver = "1.3",
+        ver = "1.4",
+        ver = "1.5",
+        ver = "2.0-beta1",
+        ver = "2.0-beta2",
+        ver = "2.0",
+        ver = "2.1",
+        ver = "2.2"
+    ))]
+    let style_unsupported = style == "unit" || style == "currency" || style == "percent";
+    #[cfg(not(any(
+        ver = "1.3",
+        ver = "1.4",
+        ver = "1.5",
+        ver = "2.0-beta1",
+        ver = "2.0-beta2",
+        ver = "2.0",
+        ver = "2.1",
+        ver = "2.2"
+    )))]
+    let style_unsupported = style == "unit"
+        || (style == "percent" && (is_compact || option_struct.use_grouping.is_some()));
+
+    if style_unsupported
         || unit == "percent"
         || is_scientific
         || option_struct.minimum_significant_digits.is_some()
@@ -152,11 +204,15 @@ pub fn run_numberformat_test(json_obj: &Value) -> Result<Value, String> {
         || option_struct.conformance_scale.is_some()
         || option_struct.conformance_decimal_always.is_some()
         || (is_compact
+            && style != "currency"
             && (option_struct.minimum_fraction_digits.is_some()
                 || option_struct.maximum_fraction_digits.is_some()
                 || option_struct.minimum_integer_digits.is_some()
                 || option_struct.maximum_integer_digits.is_some()
-                || option_struct.rounding_mode.is_some()
+                || !matches!(
+                    option_struct.rounding_mode.as_deref(),
+                    None | Some("halfEven")
+                )
                 || option_struct.sign_display.is_some()))
     {
         return Ok(json!({
@@ -180,6 +236,20 @@ pub fn run_numberformat_test(json_obj: &Value) -> Result<Value, String> {
 
     // Returns error if parsing the number string fails.
     let mut input_num = input.parse::<Decimal>().map_err(|e| e.to_string())?;
+
+    #[cfg(not(any(
+        ver = "1.3",
+        ver = "1.4",
+        ver = "1.5",
+        ver = "2.0-beta1",
+        ver = "2.0-beta2",
+        ver = "2.0",
+        ver = "2.1",
+        ver = "2.2"
+    )))]
+    if style == "currency" {
+        return run_currency_format(label, &langid, &option_struct, &input_num);
+    }
 
     let result_string = if is_compact {
         // We saw compact!
@@ -214,10 +284,23 @@ pub fn run_numberformat_test(json_obj: &Value) -> Result<Value, String> {
     //     let mut sci_decimal = input.parse::<ScientificDecimal>().map_err(|e| e.to_string());
     //     // TEMPORARY
     } else {
-        // Decimal
-        let fdf = super::try_or_return_error!(label, langid, {
-            DecimalFormatter::try_new(pref!(&langid), options.clone())
-        });
+        // PercentFormatter does not multiply by 100. multiply_pow10 also shifts
+        // the leading zeros of the parsed value ("0.0" becomes "000"), so trim
+        // leading zeros before rounding.
+        #[cfg(not(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2"
+        )))]
+        if style == "percent" {
+            input_num.multiply_pow10(2);
+            input_num.trim_start();
+        }
 
         // Apply relevant options for digits.
         if let Some(x) = option_struct.maximum_fraction_digits {
@@ -325,7 +408,43 @@ pub fn run_numberformat_test(json_obj: &Value) -> Result<Value, String> {
         }
 
         // Apply the options and get formatted string.
-        fdf.format_to_string(&input_num)
+        #[cfg(not(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2"
+        )))]
+        if style == "percent" {
+            let pf = super::try_or_return_error!(label, langid, {
+                PercentFormatter::try_new(pref!(&langid), Default::default())
+            });
+            pf.format(&input_num).write_to_string().into_owned()
+        } else {
+            let fdf = super::try_or_return_error!(label, langid, {
+                DecimalFormatter::try_new(pref!(&langid), options.clone())
+            });
+            fdf.format_to_string(&input_num)
+        }
+        #[cfg(any(
+            ver = "1.3",
+            ver = "1.4",
+            ver = "1.5",
+            ver = "2.0-beta1",
+            ver = "2.0-beta2",
+            ver = "2.0",
+            ver = "2.1",
+            ver = "2.2"
+        ))]
+        {
+            let fdf = super::try_or_return_error!(label, langid, {
+                DecimalFormatter::try_new(pref!(&langid), options.clone())
+            });
+            fdf.format_to_string(&input_num)
+        }
     };
 
     // Result to stdout.
@@ -333,5 +452,144 @@ pub fn run_numberformat_test(json_obj: &Value) -> Result<Value, String> {
         "label": label,
         "result": result_string,
         "actual_options": format!("{option_struct:?}, {options:?}"),
+    }))
+}
+
+#[cfg(not(any(
+    ver = "1.3",
+    ver = "1.4",
+    ver = "1.5",
+    ver = "2.0-beta1",
+    ver = "2.0-beta2",
+    ver = "2.0",
+    ver = "2.1",
+    ver = "2.2"
+)))]
+fn run_currency_format(
+    label: &str,
+    langid: &Locale,
+    option_struct: &NumberFormatOptions,
+    input_num: &Decimal,
+) -> Result<Value, String> {
+    if option_struct.minimum_fraction_digits.is_some()
+        || option_struct.maximum_fraction_digits.is_some()
+        || option_struct.minimum_integer_digits.is_some()
+        || option_struct.maximum_integer_digits.is_some()
+        || option_struct.rounding_increment.is_some()
+        || option_struct.use_grouping.is_some()
+        || option_struct.sign_display.is_some()
+        || !matches!(
+            option_struct.rounding_mode.as_deref(),
+            None | Some("halfEven")
+        )
+    {
+        return Ok(json!({
+            "label": label,
+            "error_detail": format!("{option_struct:?}"),
+            "unsupported": "currency option not implemented",
+            "error_type": "unsupported",
+        }));
+    }
+
+    let currency = option_struct.currency.as_deref().unwrap_or("");
+    let currency = match CurrencyType::try_from_str(currency) {
+        Ok(currency) => currency,
+        Err(e) => {
+            return Ok(json!({
+                "label": label,
+                "error": format!("{e:?}"),
+                "error_type": "bad currency",
+                "error_detail": format!("{option_struct:?}"),
+            }));
+        }
+    };
+
+    let accounting = match option_struct.currency_sign.as_deref() {
+        None | Some("standard") => false,
+        Some("accounting") => true,
+        Some(_) => {
+            return Ok(json!({
+                "label": label,
+                "unsupported": "currencySign",
+                "error_type": "unsupported",
+                "error_detail": format!("{option_struct:?}"),
+            }));
+        }
+    };
+    let mut formatter_options = CurrencyFormatterOptions::default();
+    if accounting {
+        formatter_options.usage = CurrencyUsage::Accounting;
+    }
+
+    let notation = match (
+        option_struct.notation.as_deref(),
+        option_struct.compact_display.as_deref(),
+    ) {
+        (None | Some("standard"), _) => "standard",
+        (Some("compact"), None | Some("short")) => "compact-short",
+        (Some("compact"), Some("long")) => "compact-long",
+        _ => {
+            return Ok(json!({
+                "label": label,
+                "unsupported": "notation",
+                "error_type": "unsupported",
+                "error_detail": format!("{option_struct:?}"),
+            }));
+        }
+    };
+    let display = option_struct
+        .currency_display
+        .as_deref()
+        .unwrap_or("symbol");
+    let prefs: CurrencyFormatterPreferences = langid.into();
+
+    macro_rules! format_with {
+        ($constructor:ident) => {
+            CurrencyFormatter::$constructor(prefs, currency, formatter_options)
+                .map(|formatter| formatter.format_fixed_decimal(input_num).to_string())
+        };
+        ($constructor:ident, no_options) => {
+            CurrencyFormatter::$constructor(prefs, currency)
+                .map(|formatter| formatter.format_fixed_decimal(input_num).to_string())
+        };
+    }
+
+    let result = match (notation, display) {
+        ("standard", "symbol") => format_with!(try_new_symbol),
+        ("standard", "narrowSymbol") => format_with!(try_new_symbol_narrow),
+        ("standard", "code") => format_with!(try_new_code),
+        ("standard", "noCurrency") => format_with!(try_new_no_currency),
+        ("compact-short", "symbol") => format_with!(try_new_compact_symbol),
+        ("compact-short", "narrowSymbol") => format_with!(try_new_compact_symbol_narrow),
+        ("compact-short", "code") => format_with!(try_new_compact_code),
+        ("compact-long", "symbol") => format_with!(try_new_compact_long_symbol),
+        ("compact-long", "narrowSymbol") => format_with!(try_new_compact_long_symbol_narrow),
+        ("compact-long", "code") => format_with!(try_new_compact_long_code),
+        (_, "name") if accounting => {
+            return Ok(json!({
+                "label": label,
+                "unsupported": "currencySign accounting with currencyDisplay name",
+                "error_type": "unsupported",
+                "error_detail": format!("{option_struct:?}"),
+            }));
+        }
+        ("standard", "name") => format_with!(try_new_name, no_options),
+        ("compact-short", "name") => format_with!(try_new_compact_name, no_options),
+        ("compact-long", "name") => format_with!(try_new_compact_long_name, no_options),
+        _ => {
+            return Ok(json!({
+                "label": label,
+                "unsupported": "currencyDisplay with this notation",
+                "error_type": "unsupported",
+                "error_detail": format!("{option_struct:?}"),
+            }));
+        }
+    };
+
+    let result_string = super::try_or_return_error!(label, langid, result);
+    Ok(json!({
+        "label": label,
+        "result": result_string,
+        "actual_options": format!("{option_struct:?}"),
     }))
 }

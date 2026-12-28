@@ -103,6 +103,7 @@ const supported_options_by_version = {
 const unsupported_skeleton_terms = [
   "scientific/+ee/sign-always",
   "decimal-always",
+  "unit-width-hidden",
 ];
 
 const unsupported_combinations = [
@@ -163,24 +164,23 @@ module.exports = {
     }
     // Check each option for implementation.
 
-    // Handle percent - input value is the basis of the actual percent
-    // expected, e.g., input='0.25' should be interpreted '0.25%'
-    if (options['style'] && options['style'] === 'percent') {
+    // Handle scale in the skeleton and legacy percent scaling.
+    // When style is "percent" with skeleton "scale/100", ECMA-402 already
+    // multiplies by 100, so leave input_as_string untouched to preserve precision.
+    const skeleton_terms = skeleton ? skeleton.split(" ") : [];
+    const has_scale_100 = skeleton_terms.includes("scale/100");
+    if (options['style'] && options['style'] === 'percent' && !has_scale_100) {
       const input = parseFloat(input_as_string) / 100;
       input_as_string = input.toString();
     }
 
-    // Handle scale in the skeleton
-    let skeleton_terms;
     if (skeleton) {
-      skeleton_terms = skeleton.split(" ");  // all the components
-
-      const scale_regex = /scale\/(\d+\.\d*)/;
+      const scale_regex = /scale\/(\d+(?:\.\d*)?)/;
       const match_scale = skeleton.match(scale_regex);
-      if (match_scale) {
+      if (match_scale && !(options['style'] === 'percent' && has_scale_100)) {
         // Get the value and use it
         const scale_value = parseFloat(match_scale[1]);
-        const input = parseFloat(input_as_string) * scale_value;;
+        const input = parseFloat(input_as_string) * scale_value;
         input_as_string = input.toString();
       }
     }
@@ -215,6 +215,10 @@ module.exports = {
       if (unsupported_skeleton_terms.includes(skel_term)) {
         unsupported_options.push(skel_term);
       }
+    }
+
+    if (options['currencyDisplay'] === 'noCurrency') {
+      unsupported_options.push('currencyDisplay:noCurrency');
     }
 
     if (unsupported_rounding_modes.includes(options['roundingMode'])) {
