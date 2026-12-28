@@ -97,9 +97,25 @@ pub fn run_datetimeformat_test(json_obj: &Value) -> Result<Value, String> {
 
     let option_struct: DateTimeFormatOptions = serde_json::from_str(&options.to_string()).unwrap();
 
-    let hour_cycle = option_struct.hour_cycle.as_ref().map(|hour_cycle_str| {
-        HourCycle::try_from(&unicode::Value::try_from_str(hour_cycle_str).unwrap()).unwrap()
-    });
+    let hour_cycle = match option_struct.hour_cycle.as_deref() {
+        #[cfg(not(any(ver = "2.0-beta2", ver = "2.0", ver = "2.1")))]
+        Some("clock12") => Some(HourCycle::Clock12),
+        #[cfg(not(any(ver = "2.0-beta2", ver = "2.0", ver = "2.1")))]
+        Some("clock24") => Some(HourCycle::Clock24),
+        #[cfg(any(ver = "2.0-beta2", ver = "2.0", ver = "2.1"))]
+        Some(other @ ("clock12" | "clock24")) => {
+            return Ok(json!({
+                "label": label,
+                "error_detail": format!("Unsupported hour cycle: {other}"),
+                "unsupported": "hourCycle",
+                "error_type": "unsupported",
+            }))
+        }
+        Some(hour_cycle_str) => Some(
+            HourCycle::try_from(&unicode::Value::try_from_str(hour_cycle_str).unwrap()).unwrap(),
+        ),
+        None => None,
+    };
 
     let skeleton_str = option_struct.semantic_skeleton.as_deref();
     let skeleton_length = option_struct.semantic_skeleton_length.as_deref();
