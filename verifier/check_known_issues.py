@@ -37,6 +37,13 @@ import unicodedata
 # Constants
 NBSP = '\u202f'
 SP = '\u0020'
+ALM = '\u061c'  # Arabic Letter Mark
+BRACKET_TO_PAREN = {
+    '[': '(',
+    ']': ')',
+    '\uff3b': '\uff08',
+    '\uff3d': '\uff09',
+}
 
 # Handles problems with floating point values with no way to indicate precision
 floating_point_has_trailing_zero = re.compile(r"\.[^1-9]+")
@@ -57,6 +64,7 @@ class knownIssueType(Enum):
     # Datetime format
     datetime_fmt_at_inserted = 'Alternate formatting with "at" between time and date'
     datetime_fmt_arabic_comma = 'Arabic comma vs. ASCII comma'
+    datetime_fmt_arabic_letter_mark = 'Arabic Letter Mark (U+061C) difference'
     datetime_inserted_comma = 'inserted comma'
 
     datetime_semantic_Z = 'NodeJS always includes date or time'
@@ -170,8 +178,10 @@ def dt_check_for_alternate_long_form(actual, expected):
     # For datetime_fmt, is the format type "standard"?
     if actual == expected:
         return None
-    new_expected = expected.replace(NBSP, SP)
-    new_actual = actual.replace(NBSP, SP)
+    new_expected = expected.replace(NBSP, SP).replace(ALM, '')
+    new_actual = actual.replace(NBSP, SP).replace(ALM, '')
+    if new_actual == new_expected:
+        return None
 
     # TODO: Make this an array of replacements
     replacements_to_try = [
@@ -189,8 +199,20 @@ def dt_check_for_alternate_long_form(actual, expected):
 
 
 def dt_check_arabic_comma(actual, expected):
-    if expected.replace('\u002c', '\u060c') == actual:
+    if actual == expected:
+        return None
+    if '\u002c' in expected and (
+        expected.replace('\u002c', '\u060c').replace(ALM, '') == actual.replace(ALM, '')
+    ):
         return knownIssueType.datetime_fmt_arabic_comma
+    return None
+
+
+def dt_check_arabic_letter_mark(actual, expected):
+    if not actual or not expected or actual == expected:
+        return None
+    if actual.replace(ALM, '') == expected.replace(ALM, ''):
+        return knownIssueType.datetime_fmt_arabic_letter_mark
     return None
 
 
@@ -251,7 +273,8 @@ def check_datetime_known_issues(test, platform_info):
         # Perform each test, computing matches with known issues by means of the functions in this list
         check_fns = [dt_gmt_utc, diff_nbsp_vs_ascii_space, diff_ascii_space_vs_nbsp,
                      numerals_replaced_by_another_numbering_system,
-                     dt_check_arabic_comma, dt_inserted_comma, dt_check_for_alternate_long_form]
+                     dt_check_arabic_letter_mark, dt_check_arabic_comma,
+                     dt_inserted_comma, dt_check_for_alternate_long_form]
 
         for check_fn in check_fns:
             is_ki = check_fn(result, expected)
@@ -361,10 +384,17 @@ def langname_tag_option(test):
 
 
 def langname_brackets(test):
-    # Check if brackets were expected but we got parentheses
+    # Check if brackets were expected but we got parentheses, including nested
+    # brackets such as "English (Myanmar [Burma])" and fullwidth CJK brackets,
+    # while allowing brackets that already match between result and expected.
     result = test['result']
     expected = test['expected']
-    if result.replace('(', '[').replace(')', ']') == expected:
+    if not result or not expected or result == expected or len(result) != len(expected):
+        return None
+    if all(
+        res_ch == exp_ch or BRACKET_TO_PAREN.get(exp_ch) == res_ch
+        for res_ch, exp_ch in zip(result, expected)
+    ):
         return knownIssueType.langnames_bracket_parens
     else:
         return None
