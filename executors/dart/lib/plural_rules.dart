@@ -3,6 +3,131 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:intl4x/plural_rules.dart';
 
+const _useBrowser = bool.fromEnvironment('dart.library.js_interop');
+
+/// CLDR 49 Modern coverage languages and language-script tags, matching
+/// `executors/rust`'s `is_locale_supported` check for ICU4X compiled data.
+const _cldrModernLocales = {
+  'af',
+  'ak',
+  'am',
+  'ar',
+  'as',
+  'az',
+  'az-Latn',
+  'be',
+  'bg',
+  'bn',
+  'bs',
+  'bs-Latn',
+  'ca',
+  'chr',
+  'cs',
+  'cv',
+  'cy',
+  'da',
+  'de',
+  'dsb',
+  'el',
+  'en',
+  'es',
+  'et',
+  'eu',
+  'fa',
+  'fi',
+  'fil',
+  'fr',
+  'ga',
+  'gd',
+  'gl',
+  'gu',
+  'ha',
+  'he',
+  'hi',
+  'hi-Latn',
+  'hr',
+  'hsb',
+  'hu',
+  'hy',
+  'id',
+  'ig',
+  'is',
+  'it',
+  'ja',
+  'jv',
+  'ka',
+  'kk',
+  'kk-Arab',
+  'kk-Cyrl',
+  'km',
+  'kn',
+  'ko',
+  'kok',
+  'kok-Deva',
+  'ky',
+  'lo',
+  'lt',
+  'lv',
+  'mk',
+  'ml',
+  'mn',
+  'mr',
+  'ms',
+  'my',
+  'ne',
+  'nl',
+  'nn',
+  'no',
+  'or',
+  'pa',
+  'pa-Guru',
+  'pcm',
+  'pl',
+  'ps',
+  'pt',
+  'qu',
+  'ro',
+  'ru',
+  'sd',
+  'sd-Arab',
+  'si',
+  'sk',
+  'sl',
+  'so',
+  'sq',
+  'sr',
+  'sr-Cyrl',
+  'sr-Latn',
+  'sv',
+  'sw',
+  'ta',
+  'te',
+  'th',
+  'tk',
+  'tr',
+  'uk',
+  'und',
+  'ur',
+  'uz',
+  'uz-Latn',
+  'vi',
+  'yo',
+  'yue',
+  'yue-Hans',
+  'yue-Hant',
+  'zh',
+  'zh-Hans',
+  'zh-Hant',
+  'zu',
+};
+
+bool _isNativeLocaleSupported(Locale locale) {
+  final language = locale.language;
+  if (_cldrModernLocales.contains(language)) return true;
+  final script = locale.script;
+  return script != null && _cldrModernLocales.contains('$language-$script');
+}
+
 /// Tests Intl Locale for plural rules.
 ///
 /// This function translates the logic from the given JavaScript code,
@@ -22,7 +147,7 @@ String testPluralRules(String jsonEncoded) {
   // Locale parsing
   final Locale locale;
   try {
-    locale = Locale.parse(localeString);
+    locale = Locale.parse(localeString).canonicalized;
   } catch (e) {
     returnJson.addAll({
       'error': 'unsupported',
@@ -32,7 +157,17 @@ String testPluralRules(String jsonEncoded) {
     return jsonEncode(returnJson);
   }
 
+  if (!_useBrowser && !_isNativeLocaleSupported(locale)) {
+    returnJson.addAll({
+      'error': 'unsupported',
+      'unsupported': 'unsupported_locale',
+      'error_detail': {'locale': localeString},
+    });
+    return jsonEncode(returnJson);
+  }
+
   num? sample;
+  Digits? digits;
   if (json['sample'] != null) {
     final rawSample = json['sample'] as String;
     if (rawSample.contains('c')) {
@@ -43,8 +178,14 @@ String testPluralRules(String jsonEncoded) {
         'error_detail': {'unsupported sample': json['sample']},
       });
     }
-    if (rawSample.contains('.')) {
+    final decimalIndex = rawSample.indexOf('.');
+    if (decimalIndex >= 0) {
       sample = double.tryParse(rawSample);
+      final fractionDigits = rawSample.length - decimalIndex - 1;
+      digits = Digits.withFractionDigits(
+        minimum: fractionDigits,
+        maximum: fractionDigits,
+      );
     } else {
       sample = int.tryParse(rawSample);
     }
@@ -76,12 +217,20 @@ String testPluralRules(String jsonEncoded) {
   }
 
   final pluralRules = pluralType != null
-      ? PluralRules(locale: locale, type: pluralType)
-      : PluralRules(locale: locale);
+      ? PluralRules(locale: locale, type: pluralType, digits: digits)
+      : PluralRules(locale: locale, digits: digits);
 
   try {
-    final result = pluralRules.select(sample);
-    returnJson['result'] = result.name;
+    final result = pluralRules.select(
+      sample,
+      zero: 'zero',
+      one: 'one',
+      two: 'two',
+      few: 'few',
+      many: 'many',
+      other: 'other',
+    );
+    returnJson['result'] = result;
   } catch (error) {
     returnJson['error'] = 'PLURAL RULES UNKNOWN ERROR: ${error.toString()}';
   }

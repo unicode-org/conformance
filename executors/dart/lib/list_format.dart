@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:intl4x/list_format.dart'
     show ListStyle, Locale, ListType, ListFormat;
@@ -16,7 +17,7 @@ String testListFmt(String jsonEncoded) {
   final String? localeString = json['locale'];
   if (localeString != null) {
     try {
-      locale = Locale.parse(localeString);
+      locale = Locale.parse(localeString).canonicalized;
     } catch (e) {
       returnJson.addAll({
         'error': 'CONSTRUCTOR: Invalid locale format',
