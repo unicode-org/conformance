@@ -2,9 +2,16 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(__file__))
+_VERIFIER_DIR = os.path.dirname(os.path.abspath(__file__))
+if _VERIFIER_DIR not in sys.path:
+    sys.path.insert(0, _VERIFIER_DIR)
 
-import check_known_issues as cki
+_PREV_CWD = os.getcwd()
+try:
+    os.chdir(_VERIFIER_DIR)
+    import check_known_issues as cki
+finally:
+    os.chdir(_PREV_CWD)
 
 
 class CheckKnownIssuesTest(unittest.TestCase):
@@ -38,6 +45,22 @@ class CheckKnownIssuesTest(unittest.TestCase):
             cki.knownIssueType.langnames_bracket_parens,
         )
 
+    def test_langname_brackets_preserves_matching_brackets(self):
+        self.assertEqual(
+            cki.langname_brackets({
+                'result': 'X [IPA] (Burma)',
+                'expected': 'X [IPA] [Burma]',
+            }),
+            cki.knownIssueType.langnames_bracket_parens,
+        )
+        self.assertEqual(
+            cki.langname_brackets({
+                'result': '印地语［中文］（拉丁字母）',
+                'expected': '印地语［中文］［拉丁字母］',
+            }),
+            cki.knownIssueType.langnames_bracket_parens,
+        )
+
     def test_langname_brackets_no_false_positive(self):
         self.assertIsNone(
             cki.langname_brackets({
@@ -49,6 +72,24 @@ class CheckKnownIssuesTest(unittest.TestCase):
             cki.langname_brackets({
                 'result': 'English (Burma)',
                 'expected': 'English (Myanmar)',
+            })
+        )
+        self.assertIsNone(
+            cki.langname_brackets({
+                'result': 'English [Burma]',
+                'expected': 'English (Burma)',
+            })
+        )
+        self.assertIsNone(
+            cki.langname_brackets({
+                'result': '印地语［拉丁字母］',
+                'expected': '印地语（拉丁字母）',
+            })
+        )
+        self.assertIsNone(
+            cki.langname_brackets({
+                'result': 'English (Burma)',
+                'expected': 'English [Spain]',
             })
         )
 

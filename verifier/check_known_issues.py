@@ -38,6 +38,12 @@ import unicodedata
 NBSP = '\u202f'
 SP = '\u0020'
 ALM = '\u061c'  # Arabic Letter Mark
+BRACKET_TO_PAREN = {
+    '[': '(',
+    ']': ')',
+    '\uff3b': '\uff08',
+    '\uff3d': '\uff09',
+}
 
 # Handles problems with floating point values with no way to indicate precision
 floating_point_has_trailing_zero = re.compile(r"\.[^1-9]+")
@@ -379,18 +385,16 @@ def langname_tag_option(test):
 
 def langname_brackets(test):
     # Check if brackets were expected but we got parentheses, including nested
-    # brackets such as "English (Myanmar [Burma])" and fullwidth CJK brackets.
+    # brackets such as "English (Myanmar [Burma])" and fullwidth CJK brackets,
+    # while allowing brackets that already match between result and expected.
     result = test['result']
     expected = test['expected']
-    if result == expected:
+    if not result or not expected or result == expected or len(result) != len(expected):
         return None
-    normalized = (
-        expected.replace('[', '(')
-        .replace(']', ')')
-        .replace('\uff3b', '\uff08')
-        .replace('\uff3d', '\uff09')
-    )
-    if normalized != expected and normalized == result:
+    if all(
+        res_ch == exp_ch or BRACKET_TO_PAREN.get(exp_ch) == res_ch
+        for res_ch, exp_ch in zip(result, expected)
+    ):
         return knownIssueType.langnames_bracket_parens
     else:
         return None
