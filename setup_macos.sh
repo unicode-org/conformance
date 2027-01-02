@@ -124,6 +124,13 @@ function download_78_3() {
   fi
 }
 
+function download_79_1() {
+  if [[ ! -f icu4c-79.1-sources.tgz ]]
+  then
+    curl -L -O https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz
+  fi
+}
+
 pushd gh-cache
 
 download_71_1
@@ -135,5 +142,6 @@ download_75_1
 download_76_1
 download_77_1
 download_78_3
+download_79_1
 
 popd
