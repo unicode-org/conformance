@@ -167,18 +167,11 @@ class PluralGenerator(DataGenerator):
         return tests, verifications
 
     def text_to_samples(self, text):
-        # TODO!!! Get text string to samples, applying rules =, !=, mod, .., ~
-        # n, i, v, f, t, w
+        # Only read examples after '@', never numbers in the rule itself.
+        # Keep range endpoints and visible precision, including forms like 1.0c6.
+        examples = text.partition('@')[2]
+        return re.findall(r'[+-]?\d+(?:\.\d+)?(?:[ce]\d+)?', examples)
 
-        # FIrst try: get the numbers following "@"
-        pos_at = text.find("@")
-        text_after_at = text
-        if pos_at >= 0:
-            text_after_at = text[pos_at:]
-        # Parsing based on https://unicode.org/reports/tr35/tr35-numbers.html#Language_Plural_Rules
-        samples = re.findall(r'([\+\-]?\d+\.?\d*[ce]?\d+)',  text_after_at)
-
-        return samples
     def process_plural_range_file(self):
         filename = self.icu_version + '/plurals.xml'
 
